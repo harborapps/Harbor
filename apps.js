@@ -63,6 +63,10 @@ const APPS = [
     desc: "X-rays top trading bots, then paper trades what works.",
     web: "https://jbecher728.github.io/Tell/" },
 
+  { id: "swatch", name: "Swatch", icon: "icons/swatch.svg",
+    desc: "Turn any photo into paint by numbers, with mixing recipes.",
+    web: "https://jbecher728.github.io/Swatch/" },
+
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",
     desc: "Blood trail tracking and property maps for deer hunters.",
     about: "A free blood trail and hunting-property app for deer hunters: a Blood Cam that makes blood specks stand out, GPS tracking, stands, trails and a season log. No account, and everything stays on your phone.",
