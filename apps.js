@@ -80,7 +80,8 @@ const APPS = [
     desc: "Car phones and an AI car computer, all open source." },
 
   { id: "flipside", name: "Flipside", icon: "icons/flipside.svg",
-    desc: "Free real estate deal analysis, no paywalls." },
+    desc: "Free real estate deal analysis, no paywalls.",
+    web: "https://flipside.harborapps.workers.dev/" },
 ];
 
 /* Where a square should go, or "" for Coming soon. */
