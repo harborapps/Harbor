@@ -1,5 +1,5 @@
 """Vanish on the web: the same engine as the Android app (fuck_data_brokers plus the app's bridge, both loaded
-from github.com/jbecher728/Vanish-Data at start-up), minus what a browser can't do. A browser can't reach a mail
+from github.com/harborapps/Vanish-Data at start-up), minus what a browser can't do. A browser can't reach a mail
 server, so letters open pre-filled in Gmail or your mail app and you tap Send; replies are pasted in. Everything
 is kept in this browser's storage. Every function returns JSON text: {"ok": ...} or {"error": "..."}."""
 

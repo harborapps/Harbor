@@ -6,7 +6,7 @@ One page that links to every web app I've built. Each app gets a square with its
 
 1. Create a new public repo named `Harbor` and upload everything in this folder (keep the `icons` folder).
 2. In the repo, open **Settings → Pages**, set **Source** to *Deploy from a branch*, pick `main` and `/ (root)`, then **Save**.
-3. After a minute the site is live at `https://jbecher728.github.io/Harbor/`.
+3. After a minute the site is live at `https://harborapps.github.io/Harbor/`.
 
 ## Add or change an app
 
