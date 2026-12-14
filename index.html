@@ -71,7 +71,7 @@
 <script>
 /* The app list lives in apps.js. "Coming soon" squares always go last; everything else keeps its order. */
 const list = document.getElementById("apps");
-const items = APPS.map(a => ({ ...a, href: appLink(a) }));
+const items = APPS.filter(a => !a.section).map(a => ({ ...a, href: appLink(a) }));
 for (const a of [...items.filter(x => x.href), ...items.filter(x => !x.href)]) {
   const li = document.createElement("li");
   const card = document.createElement(a.href ? "a" : "div");

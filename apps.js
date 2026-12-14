@@ -9,7 +9,8 @@
 
    Fields: id, name, icon, desc (short, for the square), about (one or two sentences for the app page),
            web (web app URL), android (APK link that always points to the newest release), page,
-           link (a plain link, e.g. a GitHub project, opened directly). */
+           link (a plain link, e.g. a GitHub project, opened directly),
+           section ("car" = shown on car.html instead of the main page), back (where app.html's back link goes). */
 const APPS = [
   { id: "tip", name: "Tip Jar", icon: "icons/tipjar.svg", page: "tip.html",
     desc: "Like the apps? Chip in to help keep them free." },
@@ -77,7 +78,12 @@ const APPS = [
     link: "https://github.com/harborapps/OSTNV-1" },
 
   { id: "car", name: "Car Projects", icon: "icons/carprojects.svg", page: "car.html",
-    desc: "Car phones and an AI car computer, all open source." },
+    desc: "A free car scanner, car phones and an AI car computer." },
+
+  { id: "autopsy", name: "AutoPsy", icon: "icons/autopsy.svg", section: "car", back: "car.html",
+    desc: "Free scanner: read and clear codes from every module.",
+    about: "A free OBD-II scanner for any ELM327 adapter (Bluetooth, BLE or Wi-Fi). Reads and clears codes from every module that answers, plus live data, freeze frame and readiness. No ads, no paywalls, no accounts.",
+    android: "https://github.com/harborapps/AutoPsy/releases/latest/download/AutoPsy.apk" },
 
   { id: "flipside", name: "Flipside", icon: "icons/flipside.svg",
     desc: "Free real estate deal analysis, no paywalls.",

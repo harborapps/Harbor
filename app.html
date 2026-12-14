@@ -44,7 +44,7 @@
 </style>
 </head>
 <body>
-<a class="back" href="./">&larr; Harbor</a>
+<a class="back" id="back" href="./">&larr; Harbor</a>
 <header>
   <img id="icon" src="icons/harbor.svg" alt="">
   <h1 id="name"></h1>
@@ -63,6 +63,7 @@ const app = APPS.find(a => a.id === id && a.android);
 if (!app) location.replace("./");
 else {
   document.title = app.name + " · Harbor";
+  if (app.back) { const b = document.getElementById("back"); b.href = app.back; b.textContent = "\u2190 Back"; }
   document.getElementById("favicon").href = app.icon;
   const icon = document.getElementById("icon"); icon.src = app.icon; icon.alt = app.name + " icon";
   document.getElementById("name").textContent = app.name;

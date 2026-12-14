@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Car Projects · Harbor</title>
-<meta name="description" content="Open source car projects: car phones and an AI car computer.">
+<meta name="description" content="Car projects: a free OBD-II scanner app, car phones and an AI car computer.">
 <meta name="theme-color" content="#0f1d2b">
 <link rel="icon" href="icons/harbor.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/harbor-180.png">
@@ -61,18 +61,20 @@
   <a class="back" href="./">&larr; Harbor</a>
   <img class="logo" src="icons/carprojects.svg" alt="">
   <h1>Car Projects</h1>
-  <p>Open source hardware for the car. Everything is on GitHub: tap a square to see the code, parts and build notes.</p>
+  <p>A free scanner app plus open source hardware for the car. Tap a square to download the app or see the code, parts and build notes.</p>
 </header>
 
 <main>
   <ul class="grid" id="apps"></ul>
 </main>
 
-<footer>Code, parts and build notes are on GitHub.</footer>
+<footer>Everything here is free and open source.</footer>
 
 <script>
 /* To add, edit or reorder projects, change this list. Leave url empty to show "Coming soon". */
 const APPS = [
+  { name: "AutoPsy",         icon: "icons/autopsy.svg",     url: "app.html?id=autopsy",
+    desc: "Free scanner: read and clear codes from every module." },
   { name: "Car Phones",      icon: "icons/carphonealt.svg", url: "carphone.html",
     desc: "Three projects that bring vintage car phones back to life." },
   { name: "AI Car Computer", icon: "icons/aicar.svg",       url: "https://github.com/harborapps/AI-Automotive-Computer",
