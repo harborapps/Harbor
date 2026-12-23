@@ -373,7 +373,7 @@ function breachesView() {
         try {
           const text = await (await fetch("https://api.pwnedpasswords.com/range/" + hash.slice(0, 5), {headers: {"Add-Padding": "true"}})).text();
           const hit = text.split("\n").map((l) => l.trim().split(":")).find(([s, n]) => s === hash.slice(5) && +n > 0);
-          pwOut.replaceChildren(el("div", {class: hit ? "banner bad" : "banner ok"}, hit ? `Found ${(+hit[1]).toLocaleString()} times in breaches. Stop using it everywhere.` : "Not found in any known breach. Still, never reuse it."));
+          pwOut.replaceChildren(el("div", {class: hit ? "banner bad" : "banner ok"}, hit ? `Found ${+hit[1] === 1 ? 'once' : (+hit[1]).toLocaleString() + ' times'} in breaches. Stop using it everywhere.` : "Not found in any known breach. Still, never reuse it."));
         } catch { pwOut.replaceChildren(el("div", {class: "banner warn"}, "Couldn't check right now.")); } }}, "Check password")), pwOut)];
 }
 function setupView(first) {
