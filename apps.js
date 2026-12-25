@@ -57,7 +57,7 @@ const APPS = [
     web: "https://flipside.harborapps.workers.dev/" },
 
   { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
-    desc: "Hidden messages, lottery picks, paint by numbers and chat reads." },
+    desc: "Hidden messages, lottery picks, paint by numbers and more." },
 
   { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
     desc: "Hidden messages you can only read from the charging port.",
@@ -85,7 +85,7 @@ const APPS = [
     desc: "Step-by-step recipes you can check off as you cook.",
     web: "https://harborapps.github.io/Recipes/" },
 
-  { id: "weatherball", name: "Weather Ball", icon: "icons/weather-ball.svg",
+  { id: "weatherball", name: "Weather Ball", icon: "icons/weather-ball.svg", section: "fun", back: "fun.html",
     desc: "Shake your phone for a guess from 25 years of weather.",
     web: "https://harborapps.github.io/Weather-Ball/" },
 
