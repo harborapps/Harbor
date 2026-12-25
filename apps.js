@@ -3,14 +3,14 @@
    How a square behaves:
    - web only (no android)        -> opens the web app directly, no extra page.
    - has a download (android)     -> opens app.html?id=<id>, which offers the web app and the download.
-   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, Car Projects, Tech Projects).
+   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, and the Knowledge, Financial, Fun & Creative, Tech and Car pages).
    - link only                    -> opens the link directly (hardware projects on GitHub).
    - no web, no android, no page  -> "Coming soon" square, always shown at the end.
 
    Fields: id, name, icon, desc (short, for the square), about (one or two sentences for the app page),
            web (web app URL), android (APK link that always points to the newest release), page,
            link (a plain link, e.g. a GitHub project, opened directly),
-           section ("car" = shown on car.html, "tech" = shown on tech.html, instead of the main page), back (where app.html's back link goes). */
+           section (shown on <section>.html instead of the main page: knowledge, money, fun, tech, car), back (where app.html's back link goes). */
 const APPS = [
   { id: "tip", name: "Tip Jar", icon: "icons/tipjar.svg", page: "tip.html",
     desc: "Like the apps? Chip in to help keep them free." },
@@ -20,11 +20,60 @@ const APPS = [
     web: "vanish/app/",
     android: "https://github.com/harborapps/Vanish-Data/releases/latest/download/Vanish.apk" },
 
-  { id: "shell", name: "Shell", icon: "icons/shell.png",
+  { id: "knowledge", name: "Knowledge", icon: "icons/knowledge.svg", page: "knowledge.html",
+    desc: "Grow, learn and plan: Shell, Spark, Mindbound, Little Steps." },
+
+  { id: "shell", name: "Shell", icon: "icons/shell.png", section: "knowledge", back: "knowledge.html",
     desc: "Private personal growth across the six areas of life.",
     about: "A private personal growth app built around the six areas of life: short lessons, a daily planner, journal and check-ins. Everything stays on your device.",
     web: "https://harborapps.github.io/Successful-life/",
     android: "https://github.com/harborapps/Successful-life/releases/latest/download/successful-life-arm64.apk" },
+
+  { id: "spark", name: "Spark", icon: "icons/spark.svg", section: "knowledge", back: "knowledge.html",
+    desc: "Random ideas, one tap at a time.",
+    about: "Random ideas on tap: open-loop hooks, self-improvement ideas and creative prompts, plus short lessons and quizzes.",
+    web: "https://harborapps.github.io/Spark/",
+    android: "https://github.com/harborapps/Spark/releases/latest/download/app-release.apk" },
+
+  { id: "mindbound", name: "Mindbound", icon: "icons/mindbound.svg", section: "knowledge", back: "knowledge.html",
+    desc: "One or two great ideas from great books, every day.",
+    web: "https://harborapps.github.io/MindBound/" },
+
+  { id: "littlesteps", name: "Little Steps", icon: "icons/little-steps.png", section: "knowledge", back: "knowledge.html",
+    desc: "A baby planner for both parents, bump to toddler.",
+    about: "A shared baby planner for both parents, from pregnancy through the toddler years.",
+    web: "https://harborapps.github.io/Little-Steps/",
+    android: "https://github.com/harborapps/Little-Steps/releases/latest/download/LittleSteps.apk" },
+
+  { id: "money", name: "Financial", icon: "icons/money.svg", page: "money.html",
+    desc: "Trading bots and real estate deals: Tell and Flipside." },
+
+  { id: "tell", name: "Tell", icon: "icons/tell.svg", section: "money", back: "money.html",
+    desc: "X-rays top trading bots, then paper trades what works.",
+    web: "https://harborapps.github.io/Tell/" },
+
+  { id: "flipside", name: "Flipside", icon: "icons/flipside.svg", section: "money", back: "money.html",
+    desc: "Free real estate deal analysis, no paywalls.",
+    web: "https://flipside.harborapps.workers.dev/" },
+
+  { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
+    desc: "Hidden messages, lottery picks, paint by numbers and chat reads." },
+
+  { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
+    desc: "Hidden messages you can only read from the charging port.",
+    web: "https://harborapps.github.io/Lowkey/" },
+
+  { id: "luckynumbers", name: "Lucky Numbers", icon: "icons/lucky-numbers.png", section: "fun", back: "fun.html",
+    desc: "Weekly picks for Powerball, Mega Millions and NY Lotto.",
+    web: "https://harborapps.github.io/Lucky-Numbers/" },
+
+  { id: "swatch", name: "Swatch", icon: "icons/swatch.svg", section: "fun", back: "fun.html",
+    desc: "Turn any photo into paint by numbers, with mixing recipes.",
+    web: "https://harborapps.github.io/Swatch/" },
+
+  { id: "readtheroom", name: "ReadTheRoom", icon: "icons/readtheroom.svg", section: "fun", back: "fun.html",
+    desc: "An honest read of any chat, plus what to say next.",
+    web: "https://harborapps.github.io/ReadTheRoom/" },
 
   { id: "bodizen", name: "BodiZen", icon: "icons/bodizen.png",
     desc: "Strength, stretching and pain relief in one calm app.",
@@ -32,45 +81,9 @@ const APPS = [
     web: "https://harborapps.github.io/BodiZen/",
     android: "https://github.com/harborapps/BodiZen/releases/latest/download/bodizen-arm64.apk" },
 
-  { id: "spark", name: "Spark", icon: "icons/spark.svg",
-    desc: "Random ideas, one tap at a time.",
-    about: "Random ideas on tap: open-loop hooks, self-improvement ideas and creative prompts, plus short lessons and quizzes.",
-    web: "https://harborapps.github.io/Spark/",
-    android: "https://github.com/harborapps/Spark/releases/latest/download/app-release.apk" },
-
-  { id: "readtheroom", name: "ReadTheRoom", icon: "icons/readtheroom.svg",
-    desc: "An honest read of any chat, plus what to say next.",
-    web: "https://harborapps.github.io/ReadTheRoom/" },
-
-  { id: "mindbound", name: "Mindbound", icon: "icons/mindbound.svg",
-    desc: "One or two great ideas from great books, every day.",
-    web: "https://harborapps.github.io/MindBound/" },
-
-  { id: "littlesteps", name: "Little Steps", icon: "icons/little-steps.png",
-    desc: "A baby planner for both parents, bump to toddler.",
-    about: "A shared baby planner for both parents, from pregnancy through the toddler years.",
-    web: "https://harborapps.github.io/Little-Steps/",
-    android: "https://github.com/harborapps/Little-Steps/releases/latest/download/LittleSteps.apk" },
-
-  { id: "luckynumbers", name: "Lucky Numbers", icon: "icons/lucky-numbers.png",
-    desc: "Weekly picks for Powerball, Mega Millions and NY Lotto.",
-    web: "https://harborapps.github.io/Lucky-Numbers/" },
-
   { id: "recipes", name: "Recipes", icon: "icons/recipes.svg",
     desc: "Step-by-step recipes you can check off as you cook.",
     web: "https://harborapps.github.io/Recipes/" },
-
-  { id: "tell", name: "Tell", icon: "icons/tell.svg",
-    desc: "X-rays top trading bots, then paper trades what works.",
-    web: "https://harborapps.github.io/Tell/" },
-
-  { id: "swatch", name: "Swatch", icon: "icons/swatch.svg",
-    desc: "Turn any photo into paint by numbers, with mixing recipes.",
-    web: "https://harborapps.github.io/Swatch/" },
-
-  { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg",
-    desc: "Hidden messages you can only read from the charging port.",
-    web: "https://harborapps.github.io/Lowkey/" },
 
   { id: "weatherball", name: "Weather Ball", icon: "icons/weather-ball.svg",
     desc: "Shake your phone for a guess from 25 years of weather.",
@@ -100,10 +113,6 @@ const APPS = [
     desc: "Free scanner: read and clear codes from every module.",
     about: "A free OBD-II scanner for any ELM327 adapter (Bluetooth, BLE or Wi-Fi). Reads and clears codes from every module that answers, plus live data, freeze frame and readiness. No ads, no paywalls, no accounts.",
     android: "https://github.com/harborapps/AutoPsy/releases/latest/download/AutoPsy.apk" },
-
-  { id: "flipside", name: "Flipside", icon: "icons/flipside.svg",
-    desc: "Free real estate deal analysis, no paywalls.",
-    web: "https://flipside.harborapps.workers.dev/" },
 ];
 
 /* Where a square should go, or "" for Coming soon. */

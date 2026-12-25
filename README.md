@@ -22,3 +22,7 @@ Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its li
 Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
 
 Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "tech"` (TeleScan and Night Vision), so add new ones there.
+
+## Sub pages
+
+Knowledge (`knowledge.html`), Financial (`money.html`), Fun & Creative (`fun.html`), Tech Projects (`tech.html`) and Car Projects (`car.html`) each show the apps in `apps.js` whose `section` matches the page. To move an app onto one of them, give it that `section`, and a matching `back` if it has a download page.
