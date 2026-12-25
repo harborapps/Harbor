@@ -3,14 +3,14 @@
    How a square behaves:
    - web only (no android)        -> opens the web app directly, no extra page.
    - has a download (android)     -> opens app.html?id=<id>, which offers the web app and the download.
-   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, Car Projects).
+   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, Car Projects, Tech Projects).
    - link only                    -> opens the link directly (hardware projects on GitHub).
    - no web, no android, no page  -> "Coming soon" square, always shown at the end.
 
    Fields: id, name, icon, desc (short, for the square), about (one or two sentences for the app page),
            web (web app URL), android (APK link that always points to the newest release), page,
            link (a plain link, e.g. a GitHub project, opened directly),
-           section ("car" = shown on car.html instead of the main page), back (where app.html's back link goes). */
+           section ("car" = shown on car.html, "tech" = shown on tech.html, instead of the main page), back (where app.html's back link goes). */
 const APPS = [
   { id: "tip", name: "Tip Jar", icon: "icons/tipjar.svg", page: "tip.html",
     desc: "Like the apps? Chip in to help keep them free." },
@@ -81,7 +81,15 @@ const APPS = [
     about: "A free blood trail and hunting-property app for deer hunters: a Blood Cam that makes blood specks stand out, GPS tracking, stands, trails and a season log. No account, and everything stays on your phone.",
     android: "https://github.com/harborapps/Last-Drop/releases/latest/download/LastDrop.apk" },
 
-  { id: "nightvision", name: "Night Vision", icon: "icons/nightvision.svg",
+  { id: "tech", name: "Tech Projects", icon: "icons/techprojects.svg", page: "tech.html",
+    desc: "A phone 3D scanner and open source night vision." },
+
+  { id: "telescan", name: "TeleScan", icon: "icons/telescan.svg", section: "tech", back: "tech.html",
+    desc: "Turn photos from your phone into 3D models you can print.",
+    about: "A free 3D scanner that needs only your phone's camera. Walk around an object and it builds the model on your phone. Set the size with a ruler or calipers, then export for 3D printing or CAD, or slice it right in the app.",
+    android: "https://github.com/harborapps/TeleScan/releases/latest/download/TeleScan.apk" },
+
+  { id: "nightvision", name: "Night Vision", icon: "icons/nightvision.svg", section: "tech",
     desc: "Open source thermal night vision goggles and binoculars.",
     link: "https://github.com/harborapps/OSTNV-1" },
 

@@ -20,3 +20,5 @@ All apps live in `apps.js`. Put the icon in `icons/` and add an entry:
 Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its list to add payment methods).
 
 Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
+
+Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "tech"` (TeleScan and Night Vision), so add new ones there.
