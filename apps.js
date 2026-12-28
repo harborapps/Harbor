@@ -96,9 +96,9 @@ const APPS = [
     desc: "Pour the colors apart. 120 levels and a shared leaderboard.",
     web: "https://iecpfvuw4qndx9nsft16a0j1.macaly.app/" },
 
-  { id: "spoor", name: "Spoor", icon: "icons/spoor.svg", section: "games", back: "games.html",
+  { id: "downwind", name: "Downwind", icon: "icons/downwind.svg", section: "games", back: "games.html",
     desc: "A 3D hunting game. Track 66 species across 12 places.",
-    web: "spoor/" },
+    web: "downwind/" },
 
   { id: "loosesurface", name: "Loose Surface", icon: "icons/loose-surface.svg", section: "games", back: "games.html",
     desc: "Race lifted supercars down gravel and snow. Tilt to steer.",

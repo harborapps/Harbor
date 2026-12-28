@@ -1,3 +1,4 @@
+// Saved games keep the original 'spoor.v1' key in game.js so nobody loses progress.
 // Species, places, seasons and weather. Edit numbers here to rebalance the hunts.
 // H shoulder height, L body length, D body depth, W half width (metres). nl/na/nr neck length, angle, radius.
 // hl/hr head length, radius. lr leg radius. trk track shape, ts track size. spd top speed, wary 0.5 calm to 1.4 jumpy.

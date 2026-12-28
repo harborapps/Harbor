@@ -17,7 +17,7 @@ All apps live in `apps.js`. Put the icon in `icons/` and add an entry:
 - **A project page (like a GitHub repo):** give it a `link`. Its square opens the link directly.
 - **Neither yet:** leave both out and it shows as a "Coming soon" square, always at the end of the page.
 
-Spoor, the hunting game, lives in this repo in `spoor/`. Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its list to add payment methods).
+Downwind, the hunting game, lives in this repo in `downwind/` (`spoor/` only forwards old links to it). Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its list to add payment methods).
 
 Loose Surface, the rally game, lives in `loose-surface/` (plain HTML and scripts, no build step).
 
