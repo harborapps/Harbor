@@ -6,9 +6,9 @@ export interface MapCfg {
   traffic: number; peds: number
 }
 export const MAPS: MapCfg[] = [
-  { id: 'strip', name: 'The Strip', blurb: 'Mega casinos, valets with bad judgment, and one very long boulevard.', kind: 'strip', nx: 8, nz: 12, bx: 92, bz: 84, roadW: 16, mainI: 4, mainW: 32, seed: 77, traffic: 34, peds: 46 },
-  { id: 'downtown', name: 'Old Downtown', blurb: 'Tight blocks, cheap motels, the Glow Tunnel. Everybody wants your lunch.', kind: 'downtown', nx: 11, nz: 11, bx: 64, bz: 60, roadW: 16, mainI: 5, mainW: 24, seed: 21, traffic: 30, peds: 52 },
-  { id: 'desert', name: 'Desert Edge', blurb: 'Sunset suburbs, long roads, dust storms, and people who dig holes at night.', kind: 'desert', nx: 8, nz: 8, bx: 128, bz: 116, roadW: 16, mainI: 4, mainW: 28, seed: 9, traffic: 26, peds: 28 },
+  { id: 'strip', name: 'The Strip', blurb: 'Mega casinos, valets with bad judgment, and one very long boulevard.', kind: 'strip', nx: 8, nz: 12, bx: 92, bz: 84, roadW: 16, mainI: 4, mainW: 32, seed: 77, traffic: 34, peds: 92 },
+  { id: 'downtown', name: 'Old Downtown', blurb: 'Tight blocks, cheap motels, the Glow Tunnel. Everybody wants your lunch.', kind: 'downtown', nx: 11, nz: 11, bx: 64, bz: 60, roadW: 16, mainI: 5, mainW: 24, seed: 21, traffic: 30, peds: 104 },
+  { id: 'desert', name: 'Desert Edge', blurb: 'Sunset suburbs, long roads, dust storms, and people who dig holes at night.', kind: 'desert', nx: 8, nz: 8, bx: 128, bz: 116, roadW: 16, mainI: 4, mainW: 28, seed: 9, traffic: 26, peds: 52 },
 ]
 export interface Food { name: string; spill: number; crush: number; cool: number }
 export interface Restaurant { name: string; color: string; foods: Food[] }

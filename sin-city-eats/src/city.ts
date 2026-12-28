@@ -9,12 +9,13 @@ export interface Front { x: number; z: number; nx: number; nz: number; y: number
 export interface Shop extends Front { r: Restaurant }
 export interface Prop { k: number; i: number; x: number; y: number; z: number; a: number; vx: number; vy: number; vz: number; rx: number; w: number; hit: number }
 const W: RGB = [1, 1, 1]
+const PAWN = { r: { name: 'PAWN & ORDER', color: '#c77dff' } } as Shop
 const NEON = ['#ff2d7a', '#29d3ff', '#ffb52d', '#9a4dff', '#3dffa0', '#ff5a2d']
 
 export class City {
   group = new THREE.Group(); hash = new Hash()
   rx: Road[] = []; rz: Road[] = []; blocks: Block[] = []
-  fronts: Front[] = []; shops: Shop[] = []; roofs: Front[] = []; pads: { x: number; z: number }[] = []; valet: { x: number; z: number; h: number }[] = []
+  fronts: Front[] = []; shops: Shop[] = []; roofs: Front[] = []; pawns: Front[] = []; pads: { x: number; z: number }[] = []; valet: { x: number; z: number; h: number }[] = []
   lamps: THREE.Vector3[] = []; X0 = 0; X1 = 0; Z0 = 0; Z1 = 0
   anim: ((t: number, dt: number) => void)[] = []
   groundMats: THREE.MeshStandardMaterial[] = []
@@ -195,14 +196,15 @@ export class City {
   private signs() {
     const r = this.r, F = shuffle(this.shopFronts, r), L = shuffle([...RESTAURANTS], r); let gap = 130
     while (this.shops.length < L.length && gap > 20) { for (const f of F) { if (this.shops.length >= L.length) break; if (this.shops.every(s => Math.hypot(s.x - f.x, s.z - f.z) > gap)) this.shops.push({ ...f, r: L[this.shops.length] }) } gap *= 0.75 }
-    const S = this.geo('sign'), uvs = SHOPS.map((n, i) => this.atlas.neon(n, NEON[i % 6], i % 3 ? '' : 'OPEN LATE'))
+    for (const f of F) { if (this.pawns.length > 1) break; if (this.shops.some(s => s.x === f.x && s.z === f.z) || this.pawns.some(q => Math.hypot(q.x - f.x, q.z - f.z) < 330)) continue; this.pawns.push({ ...f }) }
+    const pawnUv = this.atlas.neon('PAWN & ORDER', '#c77dff', 'WE BUY GOLD · WE ASK LATER'), S = this.geo('sign'), uvs = SHOPS.slice(1).map((n, i) => this.atlas.neon(n, NEON[i % 6], i % 3 ? '' : 'OPEN LATE'))
     for (const f of F) {
-      const s = this.shops.find(q => q.x === f.x && q.z === f.z), w = Math.min((f.w || 10) * (s ? 0.94 : 0.62), s ? 18 : 12), uv = s ? this.atlas.neon(s.r.name, s.r.color, 'OPEN 25 HOURS') : uvs[Math.floor(r() * uvs.length)]
+      const s = this.shops.find(q => q.x === f.x && q.z === f.z) || (this.pawns.some(q => q.x === f.x && q.z === f.z) ? PAWN : undefined), w = Math.min((f.w || 10) * (s ? 0.94 : 0.62), s ? 18 : 12), uv = s === PAWN ? pawnUv : s ? this.atlas.neon(s.r.name, s.r.color, 'OPEN 25 HOURS') : uvs[Math.floor(r() * uvs.length)]
       S.sign(f.x + f.nx * 0.2, s ? 6.2 : 4.6, f.z + f.nz * 0.2, w, w / 4, f.nx, f.nz, uv, s ? [2, 2, 2] : [1.35, 1.35, 1.35])
       this.glows.push({ x: f.x + f.nx * 4, z: f.z + f.nz * 4, c: s ? s.r.color : '#a050c0', s: s ? 19 : 12 })
       if (s) this.geo('chase').sign(f.x + f.nx * 1.75, 3.35, f.z + f.nz * 1.75, f.w || 10, 0.4, f.nx, f.nz, [0, 0, (f.w || 10) / 3, 1], [2, 1.8, 1.4])
     }
-    for (const s of this.shops) { s.x += s.nx * 2.6; s.z += s.nz * 2.6 }
+    for (const s of [...this.shops, ...this.pawns]) { s.x += s.nx * 2.6; s.z += s.nz * 2.6 }
   }
   private roads() {
     const { rx, rz } = this, m = this.geo('mark'), y = 0.02, white: RGB = [0.72, 0.72, 0.7], yel: RGB = [0.85, 0.6, 0.12], pave = this.geo('pave')
@@ -254,7 +256,7 @@ export class City {
     G[2].add(new THREE.BoxGeometry(0.48, 0.95, 0.44), mat(0, 0.6, 0), [1, 1, 1]); G[2].add(new THREE.BoxGeometry(0.4, 0.4, 0.02), mat(0, 0.78, 0.225), [0.04, 0.05, 0.06]); G[2].add(new THREE.BoxGeometry(0.36, 0.12, 0.36), mat(0, 0.06, 0), [0.1, 0.1, 0.1])
     G[3].add(new THREE.ConeGeometry(0.2, 0.72, 12), mat(0, 0.38, 0), [0.95, 0.25, 0.04]); G[3].add(C(0.125, 0.15, 0.12), mat(0, 0.38, 0), [1, 1, 0.95]); G[3].add(new THREE.BoxGeometry(0.46, 0.05, 0.46), mat(0, 0.03, 0), [0.1, 0.1, 0.1])
     const N = [0, 0, 0, 0], put = (k: number, x: number, z: number, a: number) => { const p: Prop = { k, i: N[k]++, x, y: 0.15, z, a, vx: 0, vy: 0, vz: 0, rx: 0, w: 0, hit: 0 }; this.props.push(p); const key = this.pk(x, z); const l = this.pH.get(key); if (l) l.push(p); else this.pH.set(key, [p]) }
-    for (const b of this.blocks) for (let i = 0; i < (this.cfg.kind === 'desert' ? 4 : 9); i++) { const s = Math.floor(r() * 4), t = 0.12 + r() * 0.76, e = 1.3, x = s < 2 ? b.x0 + t * (b.x1 - b.x0) : s === 2 ? b.x0 + e : b.x1 - e, z = s < 2 ? (s ? b.z1 - e : b.z0 + e) : b.z0 + t * (b.z1 - b.z0), q = r(); if (this.shops.some(o => Math.hypot(o.x - x, o.z - z) < 7)) continue; put(q < 0.4 ? 0 : q < 0.55 ? 1 : q < 0.85 ? 2 : 3, x, s < 2 ? z : z, [Math.PI, 0, -Math.PI / 2, Math.PI / 2][s]) }
+    for (const b of this.blocks) for (let i = 0; i < (this.cfg.kind === 'desert' ? 4 : 9); i++) { const s = Math.floor(r() * 4), t = 0.12 + r() * 0.76, e = 1.3, x = s < 2 ? b.x0 + t * (b.x1 - b.x0) : s === 2 ? b.x0 + e : b.x1 - e, z = s < 2 ? (s ? b.z1 - e : b.z0 + e) : b.z0 + t * (b.z1 - b.z0), q = r(); if ([...this.shops, ...this.pawns].some(o => Math.hypot(o.x - x, o.z - z) < 7)) continue; put(q < 0.4 ? 0 : q < 0.55 ? 1 : q < 0.85 ? 2 : 3, x, s < 2 ? z : z, [Math.PI, 0, -Math.PI / 2, Math.PI / 2][s]) }
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); G.forEach((g, k) => { const I = new THREE.InstancedMesh(g.geometry(), m, Math.max(1, N[k])); I.count = N[k]; I.castShadow = true; I.frustumCulled = false; if (k === 2) for (let i = 0; i < N[k]; i++) I.setColorAt(i, new THREE.Color(NEON[i % 6]).multiplyScalar(0.7)); this.propM.push(I); this.group.add(I) }); this.props.forEach(p => this.setProp(p))
     const t = radial('rgba(255,255,255,.8)', 'rgba(255,255,255,.25)'); this.disposables.push(t); const gm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }), Math.max(1, this.glows.length)); this.glows.forEach((g, i) => { gm.setMatrixAt(i, mat(g.x, 0.2, g.z, 0, g.s)); gm.setColorAt(i, new THREE.Color(g.c).multiplyScalar(this.dusk ? 0.12 : 0.27)) }); gm.frustumCulled = false; gm.renderOrder = 3; this.group.add(gm)
   }

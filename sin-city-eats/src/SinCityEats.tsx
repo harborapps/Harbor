@@ -10,7 +10,7 @@ type Phase = 'loading' | 'menu' | 'play' | 'pause'
 export function SinCityEats() {
   const root = useRef<HTMLDivElement>(null), game = useRef<Game | null>(null)
   const [phase, setPhase] = useState<Phase>('loading'), [map, setMap] = useState('strip'), [err, setErr] = useState(''), [muted, setMuted] = useState(false)
-  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {} }), [shop, setShop] = useState(false)
+  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [] }), [shop, setShop] = useState(false)
   useEffect(() => {
     let dead = false
     import('./game').then(({ Game }) => {
@@ -28,7 +28,7 @@ export function SinCityEats() {
       ) })}
     </div>
   )
-  const Keys = <><p className="sce-keys sce-tk">Left stick moves and steers. Drag anywhere else to look around. Push the stick all the way to sprint. <b>Take</b> steals the nearest ride. Tap the round map to see the whole city.</p><p className="sce-keys sce-kk"><b>WASD</b> move and drive · <b>Mouse</b> look · <b>Shift</b> sprint · <b>E</b> steal, get in or out · <b>F</b> or click to punch · <b>Space</b> jump or handbrake · <b>H</b> horn · <b>R</b> radio · <b>M</b> map · <b>Y / N</b> take or skip an order · Helicopter: <b>Space</b> up, <b>Shift</b> down</p></>
+  const Keys = <><p className="sce-keys sce-tk">Left stick moves and steers. Drag anywhere else to look around. Push the stick all the way to sprint. <b>Take</b> steals the nearest ride, <b>Rob</b> takes cash and jewelry. Purple dots are pawn shops. Tap the round map to see the whole city.</p><p className="sce-keys sce-kk"><b>WASD</b> move and drive · <b>Mouse</b> look · <b>Shift</b> sprint · <b>E</b> steal, get in or out · <b>F</b> or click to punch · <b>G</b> rob · <b>X</b> or right-click to shoot · <b>Space</b> jump or handbrake · <b>H</b> horn · <b>R</b> radio · <b>M</b> map · <b>Y / N</b> take or skip an order · Helicopter: <b>Space</b> up, <b>Shift</b> down</p></>
   return (
     <main ref={root} className="sce">
       <div data-h="view" className="sce-view" />
@@ -44,8 +44,8 @@ export function SinCityEats() {
             <div className="sce-bar"><span data-h="qT">Perfect</span><div className="sce-trk q"><i data-h="qF" /></div></div>
           </div>
         </section>
-        <div className="sce-tr"><div data-h="cash" className="sce-cash" /><div data-h="rate" className="sce-rate" /><div data-h="want" className="sce-want" /><button className="sce-pbtn" onClick={() => game.current?.pause()}>Pause</button></div>
-        <div data-h="toast" className="sce-toast" role="status" /><div data-h="prompt" className="sce-prompt" />
+        <div className="sce-tr"><div data-h="cash" className="sce-cash" /><div data-h="rate" className="sce-rate" /><div className="sce-kar"><span data-h="karT">Karma 0</span><div className="sce-trk k"><i data-h="karF" /></div></div><div data-h="loot" className="sce-loot" /><div data-h="want" className="sce-want" /><button className="sce-pbtn" onClick={() => game.current?.pause()}>Pause</button></div>
+        <div data-h="toast" className="sce-toast" role="status" /><div data-h="pop" className="sce-pop" /><div data-h="prompt" className="sce-prompt" />
         <div data-h="bust" className="sce-bust">GETTING BUSTED<div className="sce-trk r"><i data-h="bustF" /></div></div>
         <div className="sce-mini"><canvas data-h="mini" width={176} height={176} /><div data-h="dist" className="sce-dist" />
           <div className="sce-hp"><div>You<div className="sce-trk r"><i data-h="hpF" /></div></div><div data-h="carHp">Ride<div className="sce-trk"><i data-h="carF" /></div></div></div>
@@ -71,7 +71,7 @@ export function SinCityEats() {
         </div>
       )}
       {phase === 'pause' && (
-        <div className="sce-menu"><div><h2 className="sce-h2">On break</h2><p className="sce-lede">{save.done} delivered{save.done > 0 ? `, ${(save.stars / save.done).toFixed(1)} star average, best single payout $${save.best}` : ''}. ${save.cash.toLocaleString()} in the bank.</p>{Shop}</div>
+        <div className="sce-menu"><div><h2 className="sce-h2">On break</h2><p className="sce-lede">{save.done} delivered{save.done > 0 ? `, ${(save.stars / save.done).toFixed(1)} star average, best single payout $${save.best}` : ''}. ${save.cash.toLocaleString()} in the bank. Karma {save.karma > 0 ? '+' : ''}{save.karma}: deliver hot and on time to raise it. Good karma means better tips.</p>{Shop}</div>
           <div><div className="sce-acts"><button className="sce-go" onClick={() => game.current?.play()}>Back to work</button><button className="sce-alt" onClick={() => { const m = !muted; setMuted(m); game.current?.snd.mute(m) }}>{muted ? 'Sound off' : 'Sound on'}</button><button className="sce-alt" onClick={() => { void game.current?.load(map) }}>Change map</button></div>{Keys}</div></div>
       )}
     </main>
