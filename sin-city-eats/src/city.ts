@@ -1,0 +1,326 @@
+import * as THREE from 'three'
+import { ADS, CASINOS, RESTAURANTS, SHOPS, type MapCfg, type Restaurant } from './data'
+import { Atlas, canopy, chaser, facade, noise, paving, radial, stores } from './textures'
+import { Geo, Hash, clamp, mat, mulberry, rgb, shuffle, type RGB } from './util'
+
+export interface Road { c: number; w: number; main: boolean }
+export interface Block { x0: number; x1: number; z0: number; z1: number; i: number; j: number; type: string }
+export interface Front { x: number; z: number; nx: number; nz: number; y: number; w?: number; h?: number }
+export interface Shop extends Front { r: Restaurant }
+export interface Prop { k: number; i: number; x: number; y: number; z: number; a: number; vx: number; vy: number; vz: number; rx: number; w: number; hit: number }
+const W: RGB = [1, 1, 1]
+const NEON = ['#ff2d7a', '#29d3ff', '#ffb52d', '#9a4dff', '#3dffa0', '#ff5a2d']
+
+export class City {
+  group = new THREE.Group(); hash = new Hash()
+  rx: Road[] = []; rz: Road[] = []; blocks: Block[] = []
+  fronts: Front[] = []; shops: Shop[] = []; roofs: Front[] = []; pads: { x: number; z: number }[] = []; valet: { x: number; z: number; h: number }[] = []
+  lamps: THREE.Vector3[] = []; X0 = 0; X1 = 0; Z0 = 0; Z1 = 0
+  anim: ((t: number, dt: number) => void)[] = []
+  groundMats: THREE.MeshStandardMaterial[] = []
+  mini!: HTMLCanvasElement; miniS = 0.6; dusk: boolean
+  signalHeads!: THREE.InstancedMesh; signalInfo: { ns: boolean; off: number; k: number }[] = []
+  private disposables: { dispose(): void }[] = []
+  private g: Record<string, Geo> = {}
+  private atlas = new Atlas(4, 16, 512, 128); private ads = new Atlas(2, 4, 512, 256)
+  private r: () => number; private bld: { x0: number; x1: number; z0: number; z1: number }[] = []
+  private palms: [number, number, number, number][] = []; private shopFronts: Front[] = []; private casinoN = 0
+
+  constructor(public cfg: MapCfg, public hi: boolean) {
+    this.r = mulberry(cfg.seed); this.dusk = cfg.kind === 'desert'
+    this.layout(); this.blocks.forEach(b => this.fill(b)); this.signs(); this.roads(); this.street(); this.clutter(); this.finish(); this.drawMini()
+  }
+  private geo(k: string) { return (this.g[k] ||= new Geo()) }
+  private solid(x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, map = true) { this.hash.box({ x0, x1, z0, z1, y0, y1 }); if (map) this.bld.push({ x0, x1, z0, z1 }) }
+
+  private layout() {
+    const { cfg: c, r } = this; let p = 0
+    for (let i = 0; i <= c.nx; i++) { const m = i === c.mainI, w = m ? c.mainW : c.roadW; this.rx.push({ c: p + w / 2, w, main: m }); p += w + c.bx * (0.9 + r() * 0.2) }
+    p = 0; const mj = Math.floor(c.nz / 2)
+    for (let j = 0; j <= c.nz; j++) { const m = j === mj, w = m ? 24 : c.roadW; this.rz.push({ c: p + w / 2, w, main: m }); p += w + c.bz * (0.9 + r() * 0.2) }
+    const ox = this.rx[c.nx].c / 2, oz = this.rz[c.nz].c / 2; this.rx.forEach(a => (a.c -= ox)); this.rz.forEach(a => (a.c -= oz))
+    this.X0 = this.rx[0].c - c.roadW / 2; this.X1 = this.rx[c.nx].c + c.roadW / 2; this.Z0 = this.rz[0].c - c.roadW / 2; this.Z1 = this.rz[c.nz].c + c.roadW / 2
+    const cas = shuffle([...Array(24).keys()], r)
+    for (let i = 0; i < c.nx; i++) for (let j = 0; j < c.nz; j++) {
+      const a = this.rx[i], b = this.rx[i + 1], d = this.rz[j], e = this.rz[j + 1], v = r(); let type = 'shops'
+      const by = i === c.mainI - 1 || i === c.mainI
+      if (c.kind === 'strip') type = by ? 'casino' : v < 0.42 ? 'towers' : v < 0.72 ? 'shops' : v < 0.84 ? 'motel' : v < 0.93 ? 'lot' : 'park'
+      if (c.kind === 'downtown') type = by && cas[j] % 3 === 0 ? 'casino' : v < 0.4 ? 'towers' : v < 0.8 ? 'shops' : v < 0.9 ? 'motel' : v < 0.96 ? 'lot' : 'park'
+      if (c.kind === 'desert') type = by ? (v < 0.7 ? 'shops' : v < 0.85 ? 'casino' : 'motel') : v < 0.68 ? 'houses' : v < 0.8 ? 'park' : v < 0.9 ? 'motel' : 'lot'
+      this.blocks.push({ x0: a.c + a.w / 2, x1: b.c - b.w / 2, z0: d.c + d.w / 2, z1: e.c - e.w / 2, i, j, type })
+    }
+    const lots = this.blocks.filter(b => b.type === 'lot' || b.type === 'park'); const need = 4 - lots.length
+    if (need > 0) shuffle(this.blocks.filter(b => b.type !== 'casino' && b.type !== 'shops'), r).slice(0, need).forEach(b => { b.type = 'lot'; lots.push(b) })
+    shuffle(lots, r).slice(0, 4).forEach(b => (b.type = 'pad'))
+  }
+  private tower(x0: number, x1: number, z0: number, z1: number, h: number, kind: string, col: RGB, y0 = 0, neon = '') {
+    const r = this.r; this.geo(kind).box(x0, x1, y0, h, z0, z1, col, false, 28, Math.floor(r() * 8) / 8, Math.floor(r() * 8) / 8)
+    const pl = this.geo('plain'); pl.flat(x0, x1, z0, z1, h, [0.1, 0.1, 0.11])
+    const t = 0.4, H = h + 1, pc: RGB = [0.2, 0.19, 0.2]
+    pl.box(x0 - 0.2, x1 + 0.2, h - 0.6, H, z0 - 0.2, z0 + t, pc); pl.box(x0 - 0.2, x1 + 0.2, h - 0.6, H, z1 - t, z1 + 0.2, pc); pl.box(x0 - 0.2, x0 + t, h - 0.6, H, z0, z1, pc); pl.box(x1 - t, x1 + 0.2, h - 0.6, H, z0, z1, pc)
+    if (x1 - x0 > 9 && z1 - z0 > 9) for (let i = 0; i < 2 + r() * 3; i++) { const a = x0 + 2 + r() * (x1 - x0 - 6), b = z0 + 2 + r() * (z1 - z0 - 6); pl.box(a, a + 1.5 + r() * 2, h, h + 1 + r() * 1.6, b, b + 1.5 + r() * 2, [0.24, 0.25, 0.27]) }
+    if (neon) { const n = this.geo('neon'), c = rgb(neon, 2.4), e = 0.18; for (const [a, b] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) n.box(a - e, a + e, y0, h + 1, b - e, b + e, c); n.box(x0, x1, H, H + 0.3, z0 - 0.3, z0, c); n.box(x0, x1, H, H + 0.3, z1, z1 + 0.3, c); n.box(x0 - 0.3, x0, H, H + 0.3, z0, z1, c); n.box(x1, x1 + 0.3, H, H + 0.3, z0, z1, c) }
+    this.solid(x0, x1, z0, z1, y0, h)
+  }
+  private fill(b: Block) {
+    const { r } = this, k = this.cfg.kind, I = 5, x0 = b.x0 + I, x1 = b.x1 - I, z0 = b.z0 + I, z1 = b.z1 - I, w = x1 - x0, d = z1 - z0
+    const pl = this.geo('plain')
+    this.geo('pave').box(b.x0, b.x1, -0.3, 0.15, b.z0, b.z1, W, true, 8)
+    const inner = (col: RGB) => this.geo('dirt').flat(x0, x1, z0, z1, 0.17, col, [0, 0, w / 12, d / 12])
+    const front = (x: number, z: number, nx: number, nz: number) => { const f = { x: x + nx * 2, z: z + nz * 2, nx, nz, y: 0.15 }; this.fronts.push(f); return f }
+    if (b.type === 'casino') return this.casino(b)
+    if (b.type === 'towers') {
+      const cols = w > 65 ? 3 : 2
+      for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) {
+        const lw = w / cols, ld = d / 2, m = 1 + r() * 1.5, a = x0 + i * lw + m, e = a + lw - m * 2, f = z0 + j * ld + (j ? m : 0), g = f + ld - m
+        const h = (k === 'downtown' ? 14 + r() * r() * 75 : 16 + r() * r() * 90), kind = ['glass', 'conc', 'brick', 'hotel'][Math.floor(r() * (k === 'downtown' ? 4 : 3.4))]
+        const s = 0.7 + r() * 0.4, tint: RGB = [s, s * (0.92 + r() * 0.1), s * (0.88 + r() * 0.16)], neon = r() < 0.22 ? NEON[Math.floor(r() * 6)] : ''
+        if (h > 42) { const q = 0.62; this.tower(a, e, f, g, h * 0.4, kind, tint); const cx = (a + e) / 2, cz = (f + g) / 2, hw = (e - a) / 2 * q, hd = (g - f) / 2 * q; this.tower(cx - hw, cx + hw, cz - hd, cz + hd, h, kind, tint, h * 0.4, neon); this.roofs.push({ x: cx, z: cz, nx: 0, nz: 1, y: h }) }
+        else this.tower(a, e, f, g, h, kind, tint, 0, neon)
+        const nz = j ? 1 : -1; front((a + e) / 2, j ? g : f, 0, nz)
+        const fx = (a + e) / 2, fz = j ? g : f; this.geo('neon').box(fx - 1.4, fx + 1.4, 0.15, 3, fz - 0.08, fz + 0.08, rgb('#ffcf8a', 0.9)); pl.box(fx - 2.6, fx + 2.6, 3.1, 3.5, fz - (j ? 0 : 1.8), fz + (j ? 1.8 : 0), [0.12, 0.12, 0.14])
+      }
+      return
+    }
+    if (b.type === 'shops') {
+      const n = Math.max(2, Math.round(w / 24)), dep = Math.min(20, d * 0.36), lw = w / n
+      for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+        const a = x0 + i * lw + 0.4, e = a + lw - 0.8, h = 5.5 + r() * 3.5 + (k === 'downtown' && r() < 0.4 ? 9 : 0), f = s < 0 ? z0 : z1 - dep, g = f + dep, c = 0.2 + r() * 0.26, tint: RGB = [c, c * (0.68 + r() * 0.3), c * (0.6 + r() * 0.35)]
+        pl.box(a, e, 0, h, f, g, tint); if (h > 9) this.geo('brick').box(a - 0.05, e + 0.05, 5.5, h, f - 0.05, g + 0.05, [0.9, 0.9, 0.9], false)
+        this.solid(a, e, f, g, 0, h)
+        const fz = s < 0 ? f : g, fx = (a + e) / 2, ww = (e - a) * 0.42, N = this.geo('neon')
+        { const u = Math.floor(r() * 8) / 8, v = Math.floor(r() * 8) / 8; this.geo('store').sign(fx, 1.75, fz + s * 0.06, ww * 2, 2.5, 0, s, [u, v, u + ww * 2 / 20, v + 0.125], [1, 1, 1]); this.glows.push({ x: fx, z: fz + s * 2.6, c: '#ffce96', s: ww * 2.1 }) } void N; pl.box(fx - 0.9, fx + 0.9, 0.15, 2.9, fz - 0.1, fz + 0.1, [0.05, 0.05, 0.06])
+        for (let q = -2; q <= 2; q++) if (q) pl.box(fx + q * ww / 2 - 0.05, fx + q * ww / 2 + 0.05, 0.5, 3, fz - 0.1, fz + 0.1, [0.04, 0.04, 0.05])
+        for (const q of [a - 0.05, e + 0.05]) pl.box(q - 0.03, q + 0.03, 0, 1.1, f, g, [tint[0] * 0.45, tint[1] * 0.45, tint[2] * 0.45]); pl.box(a - 0.15, e + 0.15, h - 0.5, h + 0.25, f - 0.15, g + 0.15, [tint[0] * 0.55, tint[1] * 0.55, tint[2] * 0.55]); pl.box(a, e, 3.2, 3.45, fz - (s < 0 ? 1.7 : 0), fz + (s < 0 ? 0 : 1.7), [0.14, 0.1, 0.12])
+        const F = front(fx, fz, 0, s); this.shopFronts.push({ ...F, x: fx, z: fz, w: e - a, h })
+      }
+      this.geo('road').flat(x0, x1, z0 + dep + 0.5, z1 - dep - 0.5, 0.18, [0.8, 0.8, 0.8], [0, 0, w / 10, 3])
+      return
+    }
+    if (b.type === 'motel') {
+      this.geo('road').flat(x0, x1, z0, z1, 0.18, [0.9, 0.9, 0.9], [0, 0, w / 10, d / 10])
+      const col: RGB = r() < 0.5 ? [0.75, 0.4, 0.36] : [0.35, 0.6, 0.6]
+      this.tower(x0 + 1, x0 + 10, z0 + 1, z1 - 1, 7.4, 'motel', col); this.tower(x0 + 10, x1 - 6, z0 + 1, z0 + 10, 7.4, 'motel', col)
+      pl.box(x0 + 10, x0 + 11.6, 3.6, 3.8, z0 + 10, z1 - 1, [0.5, 0.5, 0.5]); this.geo('neon').box(x0 + 10, x0 + 10.2, 7.4, 7.6, z0 + 10, z1 - 1, rgb('#ff4a8d', 2.2)); this.geo('neon').box(x0 + 10, x1 - 6, 7.4, 7.6, z0 + 10, z0 + 10.2, rgb('#35dfff', 2.2))
+      this.pool(x0 + w * 0.45, x0 + w * 0.7, z0 + d * 0.45, z0 + d * 0.7)
+      front(x0 + 3, z1 - 1, 0, 1); front(x1 - 14, z0 + 1, 0, -1)
+      const s = this.atlas.neon('MOTEL 5½', '#ff5aa0', 'COLOR TV · SOME DOORS'); const px = x1 - 5, pz = z1 - 1; pl.box(px - 0.2, px + 0.2, 0, 11, pz - 0.2, pz + 0.2, [0.3, 0.3, 0.3]); this.hash.post({ x: px, z: pz, r: 0.35 })
+      this.geo('sign').sign(px, 9, pz + 0.3, 9, 3, 0, 1, s, [1.9, 1.9, 1.9]); this.geo('sign').sign(px, 9, pz - 0.3, 9, 3, 0, -1, s, [1.9, 1.9, 1.9]); return
+    }
+    if (b.type === 'houses') {
+      inner([1, 0.93, 0.85]); const n = Math.max(3, Math.round(w / 32)), lw = w / n
+      for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+        const cx = x0 + (i + 0.5) * lw, hw = lw * 0.33, dd = 13, f = s < 0 ? z0 + 6 : z1 - 6 - dd, g = f + dd, c = 0.6 + r() * 0.25, H = r() < 0.25 ? 6.4 : 3.6
+        this.geo('motel').box(cx - hw, cx + hw, 0, H, f, g, [c, c * 0.86, c * 0.7], false, 28, Math.floor(r() * 8) / 8, 0); this.solid(cx - hw, cx + hw, f, g, 0, H)
+        const R: RGB = [0.42, 0.2, 0.14], e = 0.8, ax = cx - hw - e, bx = cx + hw + e, az = f - e, bz = g + e, ry = H + 2.6, mz = (f + g) / 2, i0 = cx - hw * 0.45, i1 = cx + hw * 0.45, nn = 0.8
+        pl.quad([ax, H, bz], [bx, H, bz], [i1, ry, mz], [i0, ry, mz], 0, nn, 0.6, [0, 0, 1, 1], R); pl.quad([bx, H, az], [ax, H, az], [i0, ry, mz], [i1, ry, mz], 0, nn, -0.6, [0, 0, 1, 1], R)
+        pl.quad([bx, H, bz], [bx, H, az], [i1, ry, mz], [i1, ry, mz], 0.6, nn, 0, [0, 0, 1, 1], R); pl.quad([ax, H, az], [ax, H, bz], [i0, ry, mz], [i0, ry, mz], -0.6, nn, 0, [0, 0, 1, 1], R)
+        const fz = s < 0 ? f : g, dx = cx + hw * 0.55; pl.box(dx - 2.4, dx + 2.4, 0.15, 2.6, fz - 0.1, fz + 0.1, [0.7, 0.66, 0.6]); this.geo('pave').flat(dx - 2.6, dx + 2.6, s < 0 ? b.z0 : fz, s < 0 ? fz : b.z1, 0.19, W, [0, 0, 1, 1])
+        this.geo('neon').box(cx - hw * 0.4 - 0.25, cx - hw * 0.4 + 0.25, 2.3, 2.6, fz - 0.15, fz + 0.15, rgb('#ffc98a', 2)); pl.box(cx - hw * 0.4 - 0.55, cx - hw * 0.4 + 0.55, 0.15, 2.2, fz - 0.1, fz + 0.1, [0.25, 0.1, 0.08])
+        front(cx - hw * 0.4, fz, 0, s); if (r() < 0.5) this.palms.push([cx - hw - 1.6, s < 0 ? z0 + 2 : z1 - 2, 0.8 + r() * 0.4, r() * 6])
+        if (r() < 0.55 && d > 70) this.pool(cx - 4, cx + 4, s < 0 ? g + 5 : f - 11, s < 0 ? g + 11 : f - 5)
+      }
+      return
+    }
+    if (b.type === 'pad') {
+      this.geo('road').flat(x0, x1, z0, z1, 0.18, [1, 1, 1], [0, 0, w / 10, d / 10]); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; this.pads.push({ x: cx, z: cz })
+      const m = this.geo('mark'), y = 0.2, c: RGB = [0.9, 0.9, 0.85]; m.flat(cx - 3, cx - 2, cz - 3.5, cz + 3.5, y, c); m.flat(cx + 2, cx + 3, cz - 3.5, cz + 3.5, y, c); m.flat(cx - 2, cx + 2, cz - 0.5, cz + 0.5, y, c)
+      m.add(new THREE.RingGeometry(7, 7.6, 40).rotateX(-Math.PI / 2), mat(cx, y, cz), rgb('#ffc42e')); for (let i = 0; i < 8; i++) { const a = i * 0.785; this.geo('neon').box(cx + Math.cos(a) * 8.6 - 0.2, cx + Math.cos(a) * 8.6 + 0.2, 0.15, 0.45, cz + Math.sin(a) * 8.6 - 0.2, cz + Math.sin(a) * 8.6 + 0.2, rgb('#3dff8d', 2.5)) }
+      this.tower(x0 + 1, x0 + 11, z0 + 1, z0 + 9, 4.5, 'motel', [0.7, 0.7, 0.72]); const s = this.atlas.neon('HELI-TOURS', '#4dffa0', 'KEYS ARE IN IT. PLEASE DON\'T.'); this.geo('sign').sign(x0 + 6, 6.6, z0 + 9.2, 12, 3, 0, 1, s, [1.9, 1.9, 1.9]); this.geo('sign').sign(x0 + 6, 6.6, z0 + 0.8, 12, 3, 0, -1, s, [1.9, 1.9, 1.9]); front(x0 + 6, z0 + 1, 0, -1); return
+    }
+    if (b.type === 'park') { inner(k === 'desert' ? [1, 0.93, 0.85] : [0.45, 0.62, 0.35]); for (let i = 0; i < 16; i++) this.palms.push([x0 + r() * w, z0 + r() * d, 0.7 + r() * 0.6, r() * 6]); if (r() < 0.7) this.pool(x0 + w * 0.35, x0 + w * 0.65, z0 + d * 0.35, z0 + d * 0.65); front((x0 + x1) / 2, z0, 0, -1); return }
+    this.geo('road').flat(x0, x1, z0, z1, 0.18, [0.9, 0.9, 0.9], [0, 0, w / 10, d / 10]); const m = this.geo('mark'); for (let x = x0 + 4; x < x1 - 3; x += 3.2) for (const z of [z0 + 4, z1 - 9.5]) m.flat(x, x + 0.12, z, z + 5.5, 0.2, [0.7, 0.7, 0.7]); this.board((x0 + x1) / 2, (z0 + z1) / 2)
+  }
+  private pool(x0: number, x1: number, z0: number, z1: number) { this.geo('pave').box(x0 - 0.8, x1 + 0.8, 0, 0.4, z0 - 0.8, z1 + 0.8, W, true, 6); this.geo('water').flat(x0, x1, z0, z1, 0.43, [1, 1, 1], [0, 0, (x1 - x0) / 8, (z1 - z0) / 8]) }
+  private board(x: number, z: number) {
+    const a = ADS[this.ads.i % ADS.length], uv = this.ads.i < 8 ? this.ads.ad(...a) : (this.ads.slot().uv), pl = this.geo('plain')
+    for (const s of [-4, 4]) { pl.box(x - 0.25, x + 0.25, 0, 9, z + s - 0.25, z + s + 0.25, [0.2, 0.2, 0.2]); this.hash.post({ x, z: z + s, r: 0.4 }) }
+    pl.box(x - 0.3, x + 0.3, 8.6, 16.4, z - 7.4, z + 7.4, [0.1, 0.1, 0.1]); this.geo('ads').sign(x + 0.35, 12.5, z, 14, 7, 1, 0, uv, [1.15, 1.15, 1.15]); this.geo('ads').sign(x - 0.35, 12.5, z, 14, 7, -1, 0, uv, [1.15, 1.15, 1.15])
+  }
+  private casino(b: Block) {
+    const { r } = this, dir = b.i < this.cfg.mainI ? 1 : -1, I = 6, D = b.x1 - b.x0 - I * 2, V = (b.z1 - b.z0) / 2 - I, cz = (b.z0 + b.z1) / 2, fx = dir > 0 ? b.x1 - I : b.x0 + I
+    const n = this.casinoN++ % CASINOS.length, name = CASINOS[n], col = NEON[n % 6], X = (u: number) => fx - dir * u
+    const bx = (kind: string, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number, c: RGB, neon = '') => this.tower(Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), cz + v0, cz + v1, y1, kind, c, y0, neon)
+    const pl = this.geo('plain'), N = this.geo('neon'), ch = this.geo('chase')
+    const T = Math.min(26, D * 0.32), mz0 = cz + (r() < 0.5 ? -1 : 1) * (V - 7)
+    this.geo('road').flat(Math.min(X(0), X(T)), Math.max(X(0), X(T)), cz - V, cz + V, 0.18, [1, 0.95, 0.95], [0, 0, 2, 5])
+    // podium
+    const pod: RGB = [0.62, 0.5, 0.42]; bx('hotel', T, D, -V, V, 0, 11, pod)
+    const face = X(T) + dir * 0.12
+    for (const y of [3.7, 10.4]) { const s = y === 3.7 ? 6 : 0.5, a = X(T), c = a + dir * s; pl.box(Math.min(a, c), Math.max(a, c), y, y + 0.5, cz - V, cz + V, [0.25, 0.18, 0.12]); ch.sign(c + dir * 0.06, y + 0.25, cz, V * 2, 0.6, dir, 0, [0, 0, V, 1], [2, 1.7, 1.2]) }
+    this.geo('store').sign(face, 1.9, cz, V * 1.5, 3.3, dir, 0, [0, 0.625, V * 1.5 / 24, 0.75], [1.25, 1.1, 0.9]); for (const v of [-V * 0.6, 0, V * 0.6]) this.glows.push({ x: X(T) + dir * 5, z: cz + v, c: '#ffb868', s: 19 }); this.glows.push({ x: X(2), z: mz0, c: col, s: 30 })
+    for (let v = -V + 3; v < V; v += 6) { const c = X(T) + dir * 5; pl.add(new THREE.CylinderGeometry(0.35, 0.4, 3.6, 10), mat(c, 1.9, cz + v), [0.8, 0.65, 0.4]); this.hash.post({ x: c, z: cz + v, r: 0.4 }) }
+    this.fronts.push({ x: X(T) + dir * 2.5, z: cz, nx: dir, nz: 0, y: 0.17 })
+    this.valet.push({ x: X(T * 0.42), z: cz - V * 0.45, h: 0 }, { x: X(T * 0.42), z: cz + V * 0.4, h: Math.PI })
+    // marquee
+    const uv = this.atlas.neon(name, col, ['CASINO · BUFFET · REGRET', 'WHERE THE CARPET WINS', '9,000 ROOMS · 2 EXITS', 'NOW 40% LESS HAUNTED'][n % 4]), mz = mz0, mx = X(2)
+    pl.box(mx - 1, mx + 1, 0, 26, mz - 6.5, mz + 6.5, [0.08, 0.06, 0.1]); this.solid(mx - 1, mx + 1, mz - 6.5, mz + 6.5, 0, 26)
+    for (const s of [1, -1]) { this.geo('sign').sign(mx, 21, mz + s * 6.55, 1.8, 7, 0, s, uv, [0.5, 0.5, 0.5]); this.geo('sign').sign(mx + s * 1.05, 21.5, mz, 12.6, 5, s, 0, uv, [2, 2, 2]); this.geo('ads').sign(mx + s * 1.05, 14, mz, 11, 6, s, 0, this.ads.i < 8 ? this.ads.ad(...ADS[this.ads.i]) : this.ads.slot().uv, [1.2, 1.2, 1.2]) }
+    for (const y of [18.3, 25]) for (const s of [1, -1]) ch.sign(mx + s * 1.07, y, mz, 13, 0.7, s, 0, [0, 0, 4, 1], [2.2, 1.8, 1.3])
+    this.geo('sign').sign(face, 7.2, cz, 24, 5.6, dir, 0, uv, [1.8, 1.8, 1.8])
+    const mid = T + (D - T) / 2, top = 11, cx = X(mid), roof = (y: number, u = mid, v = 0) => this.roofs.push({ x: X(u), z: cz + v, nx: dir, nz: 0, y })
+    const lathe = (pts: [number, number][], m: string, c: RGB, x = cx, z = cz, y = top, seg = 28) => this.geo(m).add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat(x, y, z), c)
+    const h = 55 + r() * 45
+    switch (name) {
+      case 'MOONSHOT': {
+        lathe([[7, 0], [4, 40], [3.4, 120], [6, 128], [13, 134], [14, 139], [12, 143], [5, 146], [3, 150], [0.6, 158], [0.3, 185]], 'plain', [0.75, 0.73, 0.7]); lathe([[14.2, 135.5], [14.6, 138.5]], 'neon', rgb('#7ae4ff', 2.2)); lathe([[12.6, 142.6], [12.3, 143.2]], 'neon', rgb(col, 3)); for (let i = 1; i < 6; i++) lathe([[7 - i * 0.5, i * 20], [6.9 - i * 0.5, i * 20 + 0.7]], 'neon', rgb('#ff5a9d', 2.4)); this.solid(cx - 4, cx + 4, cz - 4, cz + 4, 11, 145); this.solid(cx - 10, cx + 10, cz - 10, cz + 10, 145, 154, false); roof(154); pl.flat(cx - 10, cx + 10, cz - 10, cz + 10, 154, [0.2, 0.2, 0.22]); this.beacon(cx, 197, cz); break
+      }
+      case 'ZIGGURAT': { const s = Math.min(V - 2, (D - T) / 2 - 1); for (let i = 0; i < 6; i++) { const q = s * (1 - i * 0.15), y = 11 + i * 8; this.tower(cx - q, cx + q, cz - q, cz + q, y + 8, 'hotel', [1, 0.78, 0.35], y); const c = rgb('#ffb02e', 2.2); N.box(cx - q - 0.1, cx + q + 0.1, y + 7.7, y + 8, cz + q, cz + q + 0.2, c); N.box(cx - q - 0.1, cx + q + 0.1, y + 7.7, y + 8, cz - q - 0.2, cz - q, c); N.box(cx + q, cx + q + 0.2, y + 7.7, y + 8, cz - q, cz + q, c); N.box(cx - q - 0.2, cx - q, y + 7.7, y + 8, cz - q, cz + q, c) } roof(59); break }
+      case 'BIG TOP': { for (const [u, v, s] of [[mid, 0, 1], [mid + 4, V * 0.62, 0.55], [mid + 4, -V * 0.62, 0.55]]) for (let i = 0; i < 16; i++) { const g = new THREE.ConeGeometry(18 * s, 20 * s, 2, 1, true, i * Math.PI / 8, Math.PI / 8); pl.add(g, mat(X(u), top + 16 * s, cz + v), i % 2 ? [0.95, 0.92, 0.85] : [0.8, 0.07, 0.1]) } for (const [v, s] of [[0, 1], [V * 0.62, 0.55], [-V * 0.62, 0.55]]) { lathe([[18 * s, 0], [18 * s, 6 * s]], 'plain', [0.85, 0.75, 0.5], X(v ? mid + 4 : mid), cz + v); lathe([[18.3 * s, 6 * s], [18.3 * s, 6 * s + 0.5]], 'neon', rgb('#ffd24a', 2.4), X(v ? mid + 4 : mid), cz + v) } this.solid(cx - 13, cx + 13, cz - 13, cz + 13, 11, 27); bx('hotel', D - 12, D, -V, V, 11, 46, [0.9, 0.5, 0.6], '#ff4a5e'); roof(46, D - 6); break }
+      case 'LAVA ROYALE': { lathe([[24, 0], [18, 9], [12, 20], [7, 30], [5.5, 34], [4, 31]], 'dirt', [0.36, 0.25, 0.24], cx, cz, top, 14); lathe([[4.6, 31.5], [0, 32]], 'neon', rgb('#ff5a14', 4)); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(); for (let j = 0; j < 9; j++) { const R = 5.8 + j * 2, y = top + 32.5 - j * 3.5, A = a + Math.sin(j) * 0.13; N.box(cx + Math.cos(A) * R - 0.7, cx + Math.cos(A) * R + 0.7, y - 2.2, y + 1.4, cz + Math.sin(A) * R - 0.7, cz + Math.sin(A) * R + 0.7, rgb(j % 2 ? '#ff4a10' : '#ff8a1f', 2.6)) } } this.solid(cx - 11, cx + 11, cz - 11, cz + 11, 11, 40); this.fire(cx, top + 32, cz); bx('hotel', D - 11, D, -V, V, 11, 62, [0.8, 0.5, 0.4], '#ff5a2d'); roof(62, D - 5.5); break }
+      case 'LAGO GRANDE': {
+        bx('hotel', D - 15, D, -V, V, 11, h + 15, [1, 0.85, 0.62], '#ffcf7a'); bx('hotel', D - 28, D - 15, -9, 9, 11, h + 15, [1, 0.85, 0.62]); roof(h + 15, D - 7)
+        const u0 = 6, u1 = T - 1, a = Math.min(X(u0), X(u1)), e = Math.max(X(u0), X(u1)), z0 = mz > cz ? cz - V + 1 : cz - 4, z1 = mz > cz ? cz + 4 : cz + V - 1; pl.box(a, e, 0, 0.75, z0, z1, [0.6, 0.55, 0.5]); this.geo('water').flat(a + 0.6, e - 0.6, z0 + 0.6, z1 - 0.6, 0.78, W, [0, 0, 3, 4]); this.solid(a, e, z0, z1, 0, 0.76, false); this.fountain((a + e) / 2, z0 + 3, z1 - 3); this.valet.splice(-2, 2); break
+      }
+      case 'THE HIGH DICE': { bx('glass', T + 6, T + 22, -V + 2, -V + 20, 11, h, [0.9, 0.8, 1], col); bx('glass', T + 6, T + 22, V - 20, V - 2, 11, h, [0.9, 0.8, 1], col); for (const s of [-1, 1]) { const y = h + 8, zz = cz + s * (V - 11), xx = X(T + 14); const m = mat(xx, y, zz, s * 0.6, 1); pl.add(new THREE.BoxGeometry(12, 12, 12), m, [0.85, 0.06, 0.12]); for (const [a, c, e, f] of [[0, 0, 6.05, 0], [3, 3, 6.05, 0], [-3, -3, 6.05, 0], [3, 3, 6.05, 1.57], [-3, -3, 6.05, 1.57], [0, 0, 6.05, -1.57], [3, -3, 6.05, 3.14], [-3, 3, 6.05, 3.14]]) N.add(new THREE.CircleGeometry(1.3, 18), m.clone().multiply(mat(0, 0, 0, f).multiply(mat(a, c, e))), [1.3, 1.3, 1.3]) } bx('glass', T + 9, T + 19, -V + 20, V - 20, h - 12, h - 5, [0.9, 0.8, 1]); roof(h - 5, T + 14); break }
+      case 'BOOT HILL': { bx('conc', D - 14, D, -V, V, 11, h * 0.8, [0.9, 0.62, 0.45], '#ffb52d'); roof(h * 0.8, D - 7); const pts = [[-5, 30], [5, 30], [4.6, 12], [7, 8], [16, 5.5], [18, 2], [17, 0], [3, 0], [2, 2.5], [-2, 2.5], [-2.4, 0], [-6, 0], [-6, 8], [-5, 30]].map(p => new THREE.Vector3(0, p[1], p[0])); const path = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.12); const xx = X(T + 6); N.add(new THREE.TubeGeometry(path, 120, 0.35, 6), mat(xx, 12, cz - 5), rgb('#ff9a2d', 3)); N.add(new THREE.TubeGeometry(path, 120, 0.22, 6), mat(xx, 14, cz - 3.6, 0, 1, 0.8, 0.8), rgb('#ff2d7a', 3)); pl.box(xx - 0.3, xx + 0.3, 11, 34, cz - 6, cz - 5.4, [0.2, 0.2, 0.2]); pl.box(xx - 0.3, xx + 0.3, 11, 34, cz - 1, cz - 0.4, [0.2, 0.2, 0.2]); break }
+      case 'THE BIG SPIN': { bx('glass', D - 13, D, -V, V, 11, h, [0.8, 0.85, 1], '#29d3ff'); roof(h, D - 6); this.wheel(X(T + 9), 11 + 27, cz); break }
+      case 'GILDED CACTUS': { bx('glass', D - 16, D, -V, V, 11, h + 10, [1.25, 0.95, 0.4], '#ffcf3d'); roof(h + 10, D - 8); const g = rgb('#3dff7a', 2.2), xx = X(T + 6); for (const p of [[[0, 0], [0, 32]], [[0, 10], [9, 10.5], [10, 13], [10, 22]], [[0, 15], [-8, 15.5], [-9, 18], [-9, 25]]]) for (const o of [-1.1, 1.1]) N.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(o, q[1] + 0.5, q[0]))), 24, 0.32, 6), mat(xx, 11, cz), g); break }
+      default: { for (let i = 0; i < 3; i++) bx(i % 2 ? 'glass' : 'hotel', T + 3 + i * 4, D - 2 - (2 - i) * 3, -V + 3 + i * (V * 0.62), -V + 3 + i * (V * 0.62) + V * 0.56, 11, h * (0.6 + i * 0.25), [0.9, 0.9, 0.85], col); roof(h * 1.1, (T + 11 + D - 2) / 2, -V + 3 + 1.24 * V + V * 0.28) }
+    }
+    for (const v of [-V + 1, V - 1]) for (let u = 3; u < T; u += 9) if (Math.abs(cz + v - mz) > 8 || u > 5) this.palms.push([X(u), cz + v, 1 + r() * 0.3, r() * 6])
+  }
+  private beacon(x: number, y: number, z: number) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.3, 0.2) })); m.position.set(x, y, z); this.group.add(m); this.anim.push(t => (m.visible = t % 1.4 < 0.7)) }
+  private pts(n: number, size: number, color: THREE.Color, op: number) {
+    const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const t = radial(); const m = new THREE.PointsMaterial({ size, map: t, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }); const p = new THREE.Points(g, m); p.frustumCulled = false; this.group.add(p); this.disposables.push(t); return { a, g, m, p }
+  }
+  private fire(x: number, y: number, z: number) { const n = 120, { a, g } = this.pts(n, 5, new THREE.Color(1.8, 0.55, 0.12), 0.6), s = [...Array(n)].map(() => [Math.random(), Math.random() * 6.28, Math.random()]); this.anim.push(t => { const k = 0.6 + Math.max(0, Math.sin(t * 0.35)) * 1.7; for (let i = 0; i < n; i++) { const q = (t * 0.45 + s[i][0]) % 1; a[i * 3] = x + Math.cos(s[i][1]) * (1 + q * 6 * s[i][2]) * k; a[i * 3 + 1] = y + q * 16 * k - q * q * 9; a[i * 3 + 2] = z + Math.sin(s[i][1]) * (1 + q * 6 * s[i][2]) * k } g.attributes.position.needsUpdate = true }) }
+  private fountain(x: number, z0: number, z1: number) { const J = 11, K = 26, { a, g } = this.pts(J * K, 1.5, new THREE.Color(0.75, 0.9, 1.1), 0.42); this.anim.push(t => { for (let j = 0; j < J; j++) { const h = 3 + 11 * Math.pow(Math.abs(Math.sin(t * 0.55 + j * 0.42)), 2), z = z0 + (z1 - z0) * j / (J - 1), sw = Math.sin(t * 0.8 + j * 0.3) * 0.25; for (let k = 0; k < K; k++) { const q = (k / K + t * 0.6) % 1, i = (j * K + k) * 3; a[i] = x + sw * q * h * 0.7; a[i + 1] = 0.8 + 4 * h * q * (1 - q); a[i + 2] = z + (((k * 7) % 5) - 2) * q * 0.25 } } g.attributes.position.needsUpdate = true }) }
+  private wheel(x: number, y: number, z: number) {
+    const w = new Geo(), R = 25, d = [0.5, 0.5, 0.55] as RGB, solid = new Geo(); for (const o of [-1.2, 1.2]) solid.add(new THREE.TorusGeometry(R, 0.35, 6, 64).rotateY(Math.PI / 2), mat(o, 0, 0), d); w.add(new THREE.TorusGeometry(R - 1, 0.25, 6, 72).rotateY(Math.PI / 2), null, rgb('#ff2d7a', 2.6)); w.add(new THREE.TorusGeometry(R * 0.45, 0.2, 6, 48).rotateY(Math.PI / 2), null, rgb('#29d3ff', 2.4))
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10; solid.add(new THREE.BoxGeometry(0.12, R, 0.12), new THREE.Matrix4().makeRotationX(a).multiply(mat(0, R / 2, 0)), d); w.add(new THREE.SphereGeometry(1.5, 10, 8), mat(0, Math.cos(a) * R, Math.sin(a) * R), rgb(i % 2 ? '#ff4a3d' : '#dfe8ff', 1.1)) }
+    const G = new THREE.Group(); G.add(new THREE.Mesh(w.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true })), new THREE.Mesh(solid.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.4 }))); G.position.set(x, y, z); this.group.add(G); this.anim.push(t => (G.rotation.x = t * 0.06))
+    for (const s of [-1, 1]) this.geo('plain').add(new THREE.BoxGeometry(1, 30, 1), mat(x + s * 2.4, y - 13.5, z, 0, 1, 1, 1, s * 0.2), [0.6, 0.6, 0.65])
+  }
+  private signs() {
+    const r = this.r, F = shuffle(this.shopFronts, r), L = shuffle([...RESTAURANTS], r); let gap = 130
+    while (this.shops.length < L.length && gap > 20) { for (const f of F) { if (this.shops.length >= L.length) break; if (this.shops.every(s => Math.hypot(s.x - f.x, s.z - f.z) > gap)) this.shops.push({ ...f, r: L[this.shops.length] }) } gap *= 0.75 }
+    const S = this.geo('sign'), uvs = SHOPS.map((n, i) => this.atlas.neon(n, NEON[i % 6], i % 3 ? '' : 'OPEN LATE'))
+    for (const f of F) {
+      const s = this.shops.find(q => q.x === f.x && q.z === f.z), w = Math.min((f.w || 10) * (s ? 0.94 : 0.62), s ? 18 : 12), uv = s ? this.atlas.neon(s.r.name, s.r.color, 'OPEN 25 HOURS') : uvs[Math.floor(r() * uvs.length)]
+      S.sign(f.x + f.nx * 0.2, s ? 6.2 : 4.6, f.z + f.nz * 0.2, w, w / 4, f.nx, f.nz, uv, s ? [2, 2, 2] : [1.35, 1.35, 1.35])
+      this.glows.push({ x: f.x + f.nx * 4, z: f.z + f.nz * 4, c: s ? s.r.color : '#a050c0', s: s ? 19 : 12 })
+      if (s) this.geo('chase').sign(f.x + f.nx * 1.75, 3.35, f.z + f.nz * 1.75, f.w || 10, 0.4, f.nx, f.nz, [0, 0, (f.w || 10) / 3, 1], [2, 1.8, 1.4])
+    }
+    for (const s of this.shops) { s.x += s.nx * 2.6; s.z += s.nz * 2.6 }
+  }
+  private roads() {
+    const { rx, rz } = this, m = this.geo('mark'), y = 0.02, white: RGB = [0.72, 0.72, 0.7], yel: RGB = [0.85, 0.6, 0.12], pave = this.geo('pave')
+    this.geo('road').flat(this.X0, this.X1, this.Z0, this.Z1, 0, W, [0, 0, (this.X1 - this.X0) / 10, (this.Z1 - this.Z0) / 10])
+    const seg = (vert: boolean, R: Road, a: number, b: number) => {
+      const f = (o0: number, o1: number, s0: number, s1: number, c: RGB) => vert ? m.flat(R.c + o0, R.c + o1, s0, s1, y, c) : m.flat(s0, s1, R.c + o0, R.c + o1, y, c), e = R.w / 2, A = a + 5.5, B = b - 5.5
+      if (R.main && vert) { const M = 1.8; pave.box(R.c - M, R.c + M, 0, 0.2, a + 7, b - 7, W, true, 8); for (let s = a + 12; s < b - 10; s += 13) this.palms.push([R.c, s, 1.1, s]) }
+      else { f(-0.22, -0.08, A, B, yel); f(0.08, 0.22, A, B, yel) }
+      if (R.main) for (const o of vert ? [-7, 7] : [-5.6, 5.6]) for (let s = A + 1; s < B - 3; s += 7) f(o - 0.07, o + 0.07, s, s + 3, white)
+      for (const s of [-1, 1]) { const o = R.main ? 1.9 : 0.3; f(Math.min(s * o, s * e), Math.max(s * o, s * e), s > 0 !== vert ? A - 0.4 : B, s > 0 !== vert ? A : B + 0.4, white); f(s * (e - 0.35) - 0.06, s * (e - 0.35) + 0.06, A, B, [0.4, 0.4, 0.4]) }
+      for (const s of [a + 1, b - 4]) for (let o = -e + 0.7; o < e - 0.6; o += 1.25) f(o, o + 0.6, s, s + 3, white)
+    }
+    rx.forEach(R => { for (let j = 0; j < rz.length - 1; j++) seg(true, R, rz[j].c + rz[j].w / 2, rz[j + 1].c - rz[j + 1].w / 2) })
+    rz.forEach(R => { for (let i = 0; i < rx.length - 1; i++) seg(false, R, rx[i].c + rx[i].w / 2, rx[i + 1].c - rx[i + 1].w / 2) })
+    if (this.cfg.kind === 'downtown') { // Glow Tunnel: a light canopy over the cross street
+      const R = rz[Math.floor(rz.length / 2)], a = rx[2].c + 14, b = rx[rx.length - 3].c - 14, t = canopy(), g = new THREE.CylinderGeometry(17, 17, b - a, 28, 1, true, -Math.PI / 2 * 0.86, Math.PI * 0.86); const M = new THREE.Mesh(g.rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, color: new THREE.Color(1.15, 1.15, 1.15) }))
+      M.rotation.x = -Math.PI / 2
+      M.position.set((a + b) / 2, 5, R.c); t.repeat.set(2, 5); this.group.add(M); this.disposables.push(t); this.anim.push(q => { t.offset.y = q * 0.05; t.offset.x = Math.sin(q * 0.2) * 0.3 })
+      for (let x = a; x < b; x += 24) for (const s of [-1, 1]) if (!rx.some(v => Math.abs(v.c - x) < v.w / 2 + 2)) { this.geo('plain').box(x - 0.4, x + 0.4, 0, 9, R.c + s * 15.6 - 0.4, R.c + s * 15.6 + 0.4, [0.7, 0.7, 0.75]); this.hash.post({ x, z: R.c + s * 15.6, r: 0.6 }) }
+    }
+  }
+  private street() {
+    const { rx, rz, r } = this, posts: THREE.Matrix4[] = []
+    const along = (vert: boolean, R: Road, a: number, b: number) => { const step = R.main ? 26 : 34; let s = 1; for (let p = a + 10; p < b - 8; p += step) { for (const q of R.main ? [1, -1] : [(s = -s)]) { const o = q * (R.w / 2 + 1), x = vert ? R.c + o : p, z = vert ? p : R.c + o, ry = vert ? (q > 0 ? -Math.PI / 2 : Math.PI / 2) : (q > 0 ? Math.PI : 0); posts.push(mat(x, 0, z, ry)); this.hash.post({ x, z, r: 0.16 }); this.lamps.push(new THREE.Vector3(x + Math.sin(ry) * 2.6, 7, z + Math.cos(ry) * 2.6)) } } }
+    rx.forEach(R => { for (let j = 0; j < rz.length - 1; j++) along(true, R, rz[j].c + rz[j].w / 2, rz[j + 1].c - rz[j + 1].w / 2) })
+    rz.forEach(R => { for (let i = 0; i < rx.length - 1; i++) along(false, R, rx[i].c + rx[i].w / 2, rx[i + 1].c - rx[i + 1].w / 2) })
+    const inst = (g: THREE.BufferGeometry, m: THREE.Material, M: THREE.Matrix4[], shadow = false) => { const I = new THREE.InstancedMesh(g, m, M.length); M.forEach((q, i) => I.setMatrixAt(i, q)); I.castShadow = shadow; I.frustumCulled = false; this.group.add(I); return I }
+    const dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.4 }), glow = new THREE.MeshBasicMaterial({ vertexColors: true })
+    const pg = new Geo(), hg = new Geo(), grey: RGB = [0.1, 0.1, 0.11]; pg.add(new THREE.CylinderGeometry(0.07, 0.12, 7.2, 7), mat(0, 3.6, 0), grey); pg.add(new THREE.BoxGeometry(0.1, 0.1, 2.8), mat(0, 7.15, 1.35), grey); pg.add(new THREE.BoxGeometry(0.4, 0.14, 0.9), mat(0, 7.15, 2.6), grey); hg.add(new THREE.BoxGeometry(0.32, 0.05, 0.75), mat(0, 7.05, 2.6), rgb('#ffc27a', 5))
+    inst(pg.geometry(), dark, posts, true); inst(hg.geometry(), glow, posts)
+    const pt = radial('rgba(255,255,255,.75)', 'rgba(255,255,255,.22)'); this.disposables.push(pt); const pm = new THREE.MeshBasicMaterial({ map: pt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: this.dusk ? 0x35210f : 0x8a5a2a, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }); const pool = inst(new THREE.PlaneGeometry(19, 19).rotateX(-Math.PI / 2), pm, this.lamps.map(l => mat(l.x, 0.17, l.z))); pool.renderOrder = 2
+    // signals
+    const sp: THREE.Matrix4[] = [], heads: THREE.Matrix4[] = []
+    rx.forEach((X, i) => rz.forEach((Z, j) => { const off = (i + j) % 2; for (const [sx, sz, ry, ns] of [[1, 1, Math.PI, 1], [-1, -1, 0, 1], [1, -1, -Math.PI / 2, 0], [-1, 1, Math.PI / 2, 0]] as const) { const x = X.c + sx * (X.w / 2 + 0.9), z = Z.c + sz * (Z.w / 2 + 0.9); sp.push(mat(x, 0, z, ry)); this.hash.post({ x, z, r: 0.16 }); const dx = ns ? -sx * 3.4 : 0, dz = ns ? 0 : -sz * 3.4; for (let k = 0; k < 3; k++) { heads.push(mat(x + dx, 6.05 - k * 0.38, z + dz, ns ? 0 : Math.PI / 2)); this.signalInfo.push({ ns: !!ns, off, k }) } } }))
+    const sg = new Geo(); sg.add(new THREE.CylinderGeometry(0.08, 0.11, 6.4, 7), mat(0, 3.2, 0), grey)
+    const s2: THREE.Matrix4[] = [], s3: THREE.Matrix4[] = []; for (let i = 0; i < heads.length; i += 3) { const p = new THREE.Vector3().setFromMatrixPosition(heads[i + 1]), q = new THREE.Vector3().setFromMatrixPosition(sp[i / 3]); s2.push(mat((p.x + q.x) / 2, 6.35, (p.z + q.z) / 2, 0, Math.abs(p.x - q.x) + 0.1, 0.09, Math.abs(p.z - q.z) + 0.1)); s3.push(mat(p.x, 5.67, p.z, 0, 0.42, 1.25, 0.42)) }
+    const gb = new Geo(); gb.add(new THREE.BoxGeometry(1, 1, 1), null, [0.05, 0.05, 0.05]); inst(sg.geometry(), dark, sp); const G1 = gb.geometry(); inst(G1, dark, s2); inst(G1, dark, s3)
+    this.signalHeads = inst(new THREE.BoxGeometry(0.24, 0.24, 0.5), new THREE.MeshBasicMaterial(), heads); this.setSignals(0)
+    // palms
+    const tg = new Geo(); for (let i = 0; i < 5; i++) tg.add(new THREE.CylinderGeometry(0.17 - i * 0.012, 0.2 - i * 0.012, 1.85, 7), mat(Math.sin(i * 0.5) * 0.12, 0.9 + i * 1.8, 0), i % 2 ? [0.3, 0.22, 0.15] : [0.25, 0.18, 0.12])
+    const lg = new Geo(); for (let i = 0; i < 13; i++) { const a = i * 2.4, up = 0.5 + (i % 4) * 0.28, L = 2.7 + (i % 3) * 0.4; let px = 0, py = 0; for (let s = 0; s < 5; s++) { const t = (s + 1) / 5, nx = t * L, ny = up * t * 1.6 - t * t * 2.3, w0 = 0.42 * Math.sin((s / 5) * 2.6 + 0.35), w1 = 0.42 * Math.sin(t * 2.6 + 0.35) * (t === 1 ? 0.2 : 1), P = (d: number, y: number, w: number) => [Math.cos(a) * d - Math.sin(a) * w, 9.1 + y, Math.sin(a) * d + Math.cos(a) * w], q = 0.75 + r() * 0.4; for (const sd of [-1, 1]) lg.quad(P(px, py, 0), P(nx, ny, 0), P(nx, ny - w1 * 0.6, sd * w1), P(px, py - w0 * 0.6, sd * w0), 0, 1, 0, [0, 0, 1, 1], [0.13 * q, 0.27 * q, 0.09 * q]); px = nx; py = ny } }
+    const PM = this.palms.map(([x, z, s, a]) => { this.hash.post({ x, z, r: 0.22 * s }); return mat(x, 0, z, a, s, s * (0.85 + (Math.abs(x * 7 + z) % 1) * 0.3)) }); inst(tg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), PM, true); inst(lg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), PM, true)
+  }
+  glows: { x: number; z: number; c: string; s: number }[] = []; props: Prop[] = []; propM: THREE.InstancedMesh[] = []; private pH = new Map<number, Prop[]>(); private live: Prop[] = []
+  private clutter() {
+    const r = this.r, G: Geo[] = [0, 1, 2, 3].map(() => new Geo()), C = (a: number, b: number, h: number, n = 12) => new THREE.CylinderGeometry(a, b, h, n)
+    G[0].add(C(0.28, 0.24, 0.85), mat(0, 0.43, 0), [0.12, 0.2, 0.17]); G[0].add(C(0.31, 0.31, 0.08), mat(0, 0.88, 0), [0.05, 0.08, 0.07]); G[0].add(C(0.17, 0.17, 0.02), mat(0, 0.925, 0), [0.01, 0.01, 0.01])
+    G[1].add(C(0.13, 0.16, 0.6), mat(0, 0.3, 0), [0.75, 0.1, 0.06]); G[1].add(new THREE.SphereGeometry(0.15, 10, 6), mat(0, 0.62, 0), [0.75, 0.1, 0.06]); G[1].add(C(0.06, 0.06, 0.44, 8), mat(0, 0.44, 0, 0, 1, 1, 1, 0, 1.57), [0.8, 0.75, 0.6])
+    G[2].add(new THREE.BoxGeometry(0.48, 0.95, 0.44), mat(0, 0.6, 0), [1, 1, 1]); G[2].add(new THREE.BoxGeometry(0.4, 0.4, 0.02), mat(0, 0.78, 0.225), [0.04, 0.05, 0.06]); G[2].add(new THREE.BoxGeometry(0.36, 0.12, 0.36), mat(0, 0.06, 0), [0.1, 0.1, 0.1])
+    G[3].add(new THREE.ConeGeometry(0.2, 0.72, 12), mat(0, 0.38, 0), [0.95, 0.25, 0.04]); G[3].add(C(0.125, 0.15, 0.12), mat(0, 0.38, 0), [1, 1, 0.95]); G[3].add(new THREE.BoxGeometry(0.46, 0.05, 0.46), mat(0, 0.03, 0), [0.1, 0.1, 0.1])
+    const N = [0, 0, 0, 0], put = (k: number, x: number, z: number, a: number) => { const p: Prop = { k, i: N[k]++, x, y: 0.15, z, a, vx: 0, vy: 0, vz: 0, rx: 0, w: 0, hit: 0 }; this.props.push(p); const key = this.pk(x, z); const l = this.pH.get(key); if (l) l.push(p); else this.pH.set(key, [p]) }
+    for (const b of this.blocks) for (let i = 0; i < (this.cfg.kind === 'desert' ? 4 : 9); i++) { const s = Math.floor(r() * 4), t = 0.12 + r() * 0.76, e = 1.3, x = s < 2 ? b.x0 + t * (b.x1 - b.x0) : s === 2 ? b.x0 + e : b.x1 - e, z = s < 2 ? (s ? b.z1 - e : b.z0 + e) : b.z0 + t * (b.z1 - b.z0), q = r(); if (this.shops.some(o => Math.hypot(o.x - x, o.z - z) < 7)) continue; put(q < 0.4 ? 0 : q < 0.55 ? 1 : q < 0.85 ? 2 : 3, x, s < 2 ? z : z, [Math.PI, 0, -Math.PI / 2, Math.PI / 2][s]) }
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); G.forEach((g, k) => { const I = new THREE.InstancedMesh(g.geometry(), m, Math.max(1, N[k])); I.count = N[k]; I.castShadow = true; I.frustumCulled = false; if (k === 2) for (let i = 0; i < N[k]; i++) I.setColorAt(i, new THREE.Color(NEON[i % 6]).multiplyScalar(0.7)); this.propM.push(I); this.group.add(I) }); this.props.forEach(p => this.setProp(p))
+    const t = radial('rgba(255,255,255,.8)', 'rgba(255,255,255,.25)'); this.disposables.push(t); const gm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }), Math.max(1, this.glows.length)); this.glows.forEach((g, i) => { gm.setMatrixAt(i, mat(g.x, 0.2, g.z, 0, g.s)); gm.setColorAt(i, new THREE.Color(g.c).multiplyScalar(this.dusk ? 0.12 : 0.27)) }); gm.frustumCulled = false; gm.renderOrder = 3; this.group.add(gm)
+  }
+  private pk(x: number, z: number) { return Math.floor(x / 16) * 4001 + Math.floor(z / 16) }
+  private setProp(p: Prop) { this.propM[p.k].setMatrixAt(p.i, mat(p.x, p.y, p.z, p.a, 1, 1, 1, p.rx)) }
+  /** Sends street clutter flying. Returns kinds hit. */
+  smash(x: number, z: number, r: number, vx: number, vz: number, out: Prop[]) { const sp = Math.hypot(vx, vz); if (sp < 2) return; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.pH.get(this.pk(x + i * 16, z + j * 16)); if (l) for (const p of l) if (!p.hit && Math.hypot(p.x - x, p.z - z) < r + 0.3) { p.hit = 1; p.vx = vx * (0.9 + Math.random() * 0.4) + (Math.random() - 0.5) * 3; p.vz = vz * (0.9 + Math.random() * 0.4) + (Math.random() - 0.5) * 3; p.vy = 2 + sp * 0.18 * Math.random(); p.w = 3 + sp * 0.5; this.live.push(p); out.push(p) } } }
+  stepProps(dt: number) { if (!this.live.length) return; const d = new Set<number>(); this.live = this.live.filter(p => { p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.w * dt; if (p.y < 0.25) { p.y = 0.25; p.vy = Math.abs(p.vy) * 0.35; const k = Math.exp(-3.5 * dt); p.vx *= k; p.vz *= k; p.w *= k } this.setProp(p); d.add(p.k); if (Math.hypot(p.vx, p.vz) < 0.3 && p.vy < 0.4) { p.rx = Math.PI / 2; this.setProp(p); return false } return true }); d.forEach(k => (this.propM[k].instanceMatrix.needsUpdate = true)) }
+  private phase = -1
+  static CYCLE = 22
+  /** 0 = go, 1 = caution, 2 = stop */
+  light(i: number, j: number, ns: boolean, t: number) { const q = ((t + ((i + j) % 2) * City.CYCLE / 2) % City.CYCLE), a = ns ? q : (q + City.CYCLE / 2) % City.CYCLE; return a < 8 ? 0 : a < 10 ? 1 : 2 }
+  setSignals(t: number) {
+    const C = City.CYCLE, st = (ns: boolean, off: number) => this.light(off, 0, ns, t), key = st(true, 0) * 27 + st(true, 1) * 9 + st(false, 0) * 3 + st(false, 1); if (key === this.phase || !C) return; this.phase = key
+    const off = new THREE.Color(0.02, 0.02, 0.02), on = [new THREE.Color(0.1, 3, 0.9), new THREE.Color(3, 1.6, 0.1), new THREE.Color(3.4, 0.15, 0.1)]
+    this.signalInfo.forEach((s, i) => { const v = st(s.ns, s.off); this.signalHeads.setColorAt(i, v === 2 - s.k ? on[v] : off) }); this.signalHeads.instanceColor!.needsUpdate = true
+  }
+  private finish() {
+    const F: Record<string, Parameters<typeof facade>[1]> = {
+      glass: { wall: '#1d2530', glass: '#27405c', ww: 0.9, wh: 0.8, lit: 0.34, hues: ['#bfe0ff', '#ffe2b0', '#8fc4ff', '#fff'] },
+      hotel: { wall: '#a98a68', glass: '#5a4128', ww: 0.62, wh: 0.66, lit: 0.5, hues: ['#ffc070', '#ffd9a0', '#ffa850', '#ffe9c8'], bands: true },
+      conc: { wall: '#8a8480', glass: '#26303a', ww: 0.55, wh: 0.55, lit: 0.36, hues: ['#ffd9a0', '#cfe4ff', '#ffb870'], bands: true },
+      brick: { wall: '#6b4034', glass: '#1b232b', ww: 0.42, wh: 0.56, lit: 0.34, hues: ['#ffc98a', '#ffe0b0', '#ff9a6a'] },
+      motel: { wall: '#c8b8a4', glass: '#2a3138', ww: 0.5, wh: 0.5, lit: 0.45, hues: ['#ffd29a', '#ffb878', '#bcd9ff'] },
+    }
+    const S = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), k = this.dusk ? 0.75 : 1.25
+    const M: Record<string, THREE.Material> = {}; let i = 1
+    for (const n in F) if (this.g[n]) { const f = facade(i++ * 31, F[n]); this.disposables.push(f.map, f.emissiveMap, f.orm); M[n] = S({ map: f.map, emissiveMap: f.emissiveMap, emissive: 0xffffff, emissiveIntensity: k, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1 }) }
+    const asphalt = noise([64, 64, 68], 26, 3, 7), pv = paving(8), dirt = noise([176, 142, 104], 30, 5), wt = noise([60, 170, 190], 40, 6), ct = chaser(); wt.repeat.set(1, 1); this.disposables.push(asphalt, pv, dirt, wt, ct, this.atlas.t, this.ads.t)
+    const stx = stores(); this.disposables.push(stx); M.store = new THREE.MeshBasicMaterial({ vertexColors: true, map: stx })
+    const po = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }
+    M.road = S({ map: asphalt, roughness: 0.82, metalness: 0 }); M.pave = S({ map: pv, roughness: 0.88 }); M.dirt = S({ map: dirt, roughness: 1 }); M.plain = S({ roughness: 0.78 }); M.mark = S({ roughness: 0.75, ...po })
+    M.water = S({ color: 0x1590a8, emissive: 0x0a6f86, emissiveMap: wt, emissiveIntensity: this.dusk ? 0.5 : 1.1, roughness: 0.06, metalness: 0.2 }); this.anim.push(t => { wt.offset.set(Math.sin(t * 0.2) * 0.1, t * 0.02) })
+    M.neon = new THREE.MeshBasicMaterial({ vertexColors: true }); M.sign = new THREE.MeshBasicMaterial({ vertexColors: true, map: this.atlas.t }); M.ads = new THREE.MeshBasicMaterial({ vertexColors: true, map: this.ads.t }); M.chase = new THREE.MeshBasicMaterial({ vertexColors: true, map: ct }); this.anim.push(t => { ct.offset.x = Math.floor(t * 5) * 0.25 })
+    this.groundMats = [M.road, M.pave, M.mark] as any
+    for (const n in this.g) { const m = new THREE.Mesh(this.g[n].geometry(), M[n]); m.receiveShadow = !['store', 'neon', 'sign', 'ads', 'chase'].includes(n); m.castShadow = ['glass', 'hotel', 'conc', 'brick', 'motel', 'plain'].includes(n); this.group.add(m) }
+    this.g = {}
+    // desert floor and mountains
+    const d2 = dirt.clone(); d2.repeat.set(170, 170); d2.needsUpdate = true; this.disposables.push(d2); const fl = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: d2, roughness: 1, color: this.dusk ? 0xd8a47c : 0x9a8578 })); fl.position.y = -0.35; fl.receiveShadow = true; this.group.add(fl)
+    const mg = new Geo(), rr = mulberry(12), hts = [...Array(97)].map((_, i) => 60 + 90 * Math.abs(Math.sin(i * 0.31) * Math.sin(i * 0.13 + 1)) + rr() * 45); hts[96] = hts[0]
+    for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, b = (i + 1) / 96 * Math.PI * 2, P = (t: number, R: number, y: number) => [Math.cos(t) * R, y, Math.sin(t) * R], c: RGB = this.dusk ? [0.36, 0.17, 0.2] : [0.055, 0.045, 0.09], s = 0.85 + rr() * 0.3; mg.quad(P(a, 1450, -5), P(b, 1450, -5), P(b, 1650, hts[i + 1]), P(a, 1650, hts[i]), 0, 1, 0, [0, 0, 1, 1], [c[0] * s, c[1] * s, c[2] * s]) }
+    this.group.add(new THREE.Mesh(mg.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })))
+  }
+  private drawMini() {
+    const s = this.miniS, P = 80, c = document.createElement('canvas'); c.width = (this.X1 - this.X0 + P * 2) * s; c.height = (this.Z1 - this.Z0 + P * 2) * s; const g = c.getContext('2d')!, X = (x: number) => (x - this.X0 + P) * s, Z = (z: number) => (z - this.Z0 + P) * s
+    g.fillStyle = '#241c22'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#5d5a6b'; g.fillRect(X(this.X0), Z(this.Z0), (this.X1 - this.X0) * s, (this.Z1 - this.Z0) * s)
+    for (const b of this.blocks) { g.fillStyle = b.type === 'park' ? '#1d3a2b' : b.type === 'pad' ? '#184040' : '#1c1826'; g.fillRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s) }
+    g.fillStyle = '#383048'; for (const b of this.bld) g.fillRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s)
+    g.textAlign = 'center'; g.textBaseline = 'middle'; for (const p of this.pads) { g.fillStyle = '#4dffa0'; g.font = 'bold 15px sans-serif'; g.fillText('H', X(p.x), Z(p.z)) }
+    this.mini = c
+  }
+  mx(x: number) { return (x - this.X0 + 80) * this.miniS } mz(z: number) { return (z - this.Z0 + 80) * this.miniS }
+  ground(x: number, z: number) { if (x < this.X0 || x > this.X1 || z < this.Z0 || z > this.Z1) return -0.35; for (const r of this.rx) if (Math.abs(x - r.c) < r.w / 2) return 0; for (const r of this.rz) if (Math.abs(z - r.c) < r.w / 2) return 0; return 0.15 }
+  height(x: number, z: number, y: number) { let h = this.ground(x, z); for (const b of this.hash.at(x, z).b) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + 0.7 && b.y1 > h) h = b.y1; return h }
+  node(i: number, j: number) { return { x: this.rx[i].c, z: this.rz[j].c } }
+  private around(x: number, z: number) { const f = (R: Road[], v: number) => { let i = 0; while (i < R.length - 2 && R[i + 1].c < v) i++; return [i, i + 1] }; const a = f(this.rx, x), b = f(this.rz, z); return a.flatMap(i => b.map(j => [i, j])) }
+  /** Road route as a polyline from a to b. */
+  route(ax: number, az: number, bx: number, bz: number) {
+    let best = 1e9, A = [0, 0], B = [0, 0]; const As = this.around(ax, az), Bs = this.around(bx, bz)
+    const on = (R: Road[], v: number) => R.findIndex(r => Math.abs(v - r.c) < r.w / 2 + 6)
+    const rA = on(this.rx, ax), zA = on(this.rz, az), rB = on(this.rx, bx), zB = on(this.rz, bz)
+    if ((rA >= 0 && rA === rB && Math.abs(az - bz) < 400) || (zA >= 0 && zA === zB)) return [{ x: ax, z: az }, { x: bx, z: bz }]
+    const pen = (p: number[], ri: number, zi: number) => (ri >= 0 && p[0] !== ri && !(zi >= 0 && p[1] === zi)) || (zi >= 0 && ri < 0 && p[1] !== zi) ? 200 : 0
+    for (const p of As) for (const q of Bs) { const a = this.node(p[0], p[1]), b = this.node(q[0], q[1]), d = Math.abs(ax - a.x) + Math.abs(az - a.z) + Math.abs(a.x - b.x) + Math.abs(a.z - b.z) + Math.abs(b.x - bx) + Math.abs(b.z - bz) + pen(p, rA, zA) + pen(q, rB, zB); if (d < best) { best = d; A = p; B = q } }
+    const a = this.node(A[0], A[1]), b = this.node(B[0], B[1]), pts = [{ x: ax, z: az }, a]; if (A[0] !== B[0] && A[1] !== B[1]) pts.push(rA >= 0 ? this.node(A[0], B[1]) : this.node(B[0], A[1])); if (a !== b) pts.push(b); pts.push({ x: bx, z: bz }); return pts
+  }
+  clampPos(p: { x: number; z: number }) { p.x = clamp(p.x, this.X0 - 160, this.X1 + 160); p.z = clamp(p.z, this.Z0 - 160, this.Z1 + 160) }
+  dispose() { this.group.traverse((o: any) => { o.geometry?.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m: any) => m.dispose()); if (o.isInstancedMesh) o.dispose() }); this.disposables.forEach(d => d.dispose()) }
+}

@@ -64,7 +64,7 @@ const APPS = [
     desc: "Hidden messages, lottery picks, paint by numbers and more." },
 
   { id: "games", name: "Games", icon: "icons/games.svg", page: "games.html",
-    desc: "Rally racing, hunting and a color puzzle." },
+    desc: "Vegas deliveries, rally racing, hunting and a color puzzle." },
 
   { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
     desc: "Hidden messages you can only read from the charging port.",
@@ -103,6 +103,10 @@ const APPS = [
   { id: "dirtexotic", name: "Dirt Exotic Racing", icon: "icons/dirt-exotic-racing.svg", section: "games", back: "games.html",
     desc: "Race lifted supercars down gravel and snow. Tilt to steer.",
     web: "dirt-exotic-racing/" },
+
+  { id: "sincityeats", name: "Sin City Eats", icon: "icons/sin-city-eats.svg", section: "games", back: "games.html",
+    desc: "Deliver food in neon Vegas. Steal whatever gets you there.",
+    web: "sin-city-eats/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",
     desc: "Blood trail tracking and property maps for deer hunters.",

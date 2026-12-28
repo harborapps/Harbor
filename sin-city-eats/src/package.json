@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "name": "sin-city-eats",
+  "scripts": {
+    "build": "rm -rf ../assets && esbuild main.tsx --bundle --splitting --minify --format=esm --target=es2022 --jsx=automatic --outdir=../assets --asset-names=[name] --loader:.woff2=file --loader:.woff=empty --define:process.env.NODE_ENV='\"production\"'"
+  },
+  "dependencies": { "@fontsource/barlow-condensed": "^6.0.1", "@fontsource/bungee": "^6.0.1", "react": "^19.0.0", "react-dom": "^19.0.0", "three": "0.180.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

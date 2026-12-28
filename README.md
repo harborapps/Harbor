@@ -21,6 +21,8 @@ Downwind, the hunting game, lives in this repo in `downwind/` (`spoor/` only for
 
 Dirt Exotic Racing, the rally game, lives in `dirt-exotic-racing/` (plain HTML and scripts, no build step). `loose-surface/` only forwards its old link.
 
+Sin City Eats, the Las Vegas delivery game, lives in `sin-city-eats/`. Its source is in `sin-city-eats/src/`; after changing it, run `npm install` and `npm run build` there to refresh `sin-city-eats/assets/` (don't commit `node_modules`).
+
 Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer, ECU32 Flasher and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
 
 Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "tech"` (TeleScan and Night Vision), so add new ones there.
