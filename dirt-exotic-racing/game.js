@@ -1,4 +1,4 @@
-// Loose Surface: game loop, camera, controls, timing and menus.
+// Dirt Exotic Racing: game loop, camera, controls, timing and menus.
 (function (G) {
   'use strict';
   const R = G.Rally, { clamp, CARS, audio } = R, $ = id => document.getElementById(id);

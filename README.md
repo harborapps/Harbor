@@ -19,7 +19,7 @@ All apps live in `apps.js`. Put the icon in `icons/` and add an entry:
 
 Downwind, the hunting game, lives in this repo in `downwind/` (`spoor/` only forwards old links to it). Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its list to add payment methods).
 
-Loose Surface, the rally game, lives in `loose-surface/` (plain HTML and scripts, no build step).
+Dirt Exotic Racing, the rally game, lives in `dirt-exotic-racing/` (plain HTML and scripts, no build step). `loose-surface/` only forwards its old link.
 
 Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer, ECU32 Flasher and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
 

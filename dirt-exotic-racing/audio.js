@@ -1,4 +1,4 @@
-// Loose Surface: synthesised sound and the co-driver's voice. No audio files.
+// Dirt Exotic Racing: synthesised sound and the co-driver's voice. No audio files.
 (function (G) {
   'use strict';
   const { clamp } = G.Rally;

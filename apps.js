@@ -100,9 +100,9 @@ const APPS = [
     desc: "A 3D hunting game. Track 66 species across 12 places.",
     web: "downwind/" },
 
-  { id: "loosesurface", name: "Loose Surface", icon: "icons/loose-surface.svg", section: "games", back: "games.html",
+  { id: "dirtexotic", name: "Dirt Exotic Racing", icon: "icons/dirt-exotic-racing.svg", section: "games", back: "games.html",
     desc: "Race lifted supercars down gravel and snow. Tilt to steer.",
-    web: "loose-surface/" },
+    web: "dirt-exotic-racing/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",
     desc: "Blood trail tracking and property maps for deer hunters.",

@@ -1,4 +1,4 @@
-// Loose Surface: road and terrain generation. Plain script, also runs in Node for tests.
+// Dirt Exotic Racing: road and terrain generation. Plain script, also runs in Node for tests.
 // World: y up, heading h faces (sin h, cos h) in x,z. Positive curvature and lateral offset = LEFT.
 (function (G) {
   'use strict';

@@ -1,4 +1,4 @@
-// Loose Surface: rigid-body car with four sprung wheels and combined-slip tyres.
+// Dirt Exotic Racing: rigid-body car with four sprung wheels and combined-slip tyres.
 // Car local axes: +x left, +y up, +z forward. Plain script, also runs in Node for tests.
 (function (G) {
   'use strict';

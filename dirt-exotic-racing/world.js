@@ -1,4 +1,4 @@
-// Loose Surface: everything you see. Textures are painted on canvases at load, so there are no image files.
+// Dirt Exotic Racing: everything you see. Textures are painted on canvases at load, so there are no image files.
 (function (G) {
   'use strict';
   const R = G.Rally, { clamp, smooth, noise, DS, CELL, TILE } = R;
@@ -83,7 +83,7 @@
   }
   function banner(text, bg, fg, w, h) {
     const c = canvas(w || 1024, h || 160), x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
-    x.fillStyle = fg; x.font = `800 ${c.height * .74}px "Saira Condensed", "Arial Narrow", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * .54);
+    x.fillStyle = fg; x.font = `800 ${c.height * .74}px "Saira Condensed", "Arial Narrow", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * .54, c.width * .94);
     return c;
   }
 
@@ -254,7 +254,7 @@
       const b = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 2.9, 1.15, .3), [pm, pm, pm, pm, bm, bm]); b.position.set(0, 4.6, 0); b.castShadow = true; q.add(b);
       q.position.set(T.X[i], T.Y[i], T.Z[i]); q.rotation.y = T.H[i]; g.add(q);
     };
-    arch(T.start + 4, 'LOOSE SURFACE', '#e4311d'); arch(T.finish, 'FLYING FINISH', '#e4311d');
+    arch(T.start + 4, 'DIRT EXOTIC RACING', '#e4311d'); arch(T.finish, 'FLYING FINISH', '#e4311d');
     for (const f of [1 / 3, 2 / 3]) { const i = Math.round((T.start + (T.finish - T.start) * f) / DS); for (const o of [hw + 1.4, -hw - 1.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.7, 1, .08), new THREE.MeshBasicMaterial({ color: lin('#f6c915') })); p.position.set(T.X[i] + T.LX[i] * o, T.Y[i] + 1.4, T.Z[i] + T.LZ[i] * o); p.rotation.y = T.H[i]; g.add(p); } }
     // Weather
     if (snow) {

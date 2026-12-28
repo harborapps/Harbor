@@ -1,4 +1,4 @@
-// Loose Surface: the stages. Change a seed and you get a different road.
+// Dirt Exotic Racing: the stages. Change a seed and you get a different road.
 (function (G) {
   'use strict';
   const forest = {
