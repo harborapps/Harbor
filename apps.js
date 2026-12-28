@@ -21,7 +21,7 @@ const APPS = [
     android: "https://github.com/harborapps/Vanish-Data/releases/latest/download/Vanish.apk" },
 
   { id: "knowledge", name: "Knowledge", icon: "icons/knowledge.svg", page: "knowledge.html",
-    desc: "Grow, learn and plan: Shell, Spark, Mindbound, Little Steps." },
+    desc: "Grow, learn and plan: Shell, Spark, Mindbound, Little Steps, Recipes." },
 
   { id: "shell", name: "Shell", icon: "icons/shell.png", section: "knowledge", back: "knowledge.html",
     desc: "Private personal growth across the six areas of life.",
@@ -44,6 +44,10 @@ const APPS = [
     about: "A shared baby planner for both parents, from pregnancy through the toddler years.",
     web: "https://harborapps.github.io/Little-Steps/",
     android: "https://github.com/harborapps/Little-Steps/releases/latest/download/LittleSteps.apk" },
+
+  { id: "recipes", name: "Recipes", icon: "icons/recipes.svg", section: "knowledge", back: "knowledge.html",
+    desc: "Step-by-step recipes you can check off as you cook.",
+    web: "https://harborapps.github.io/Recipes/" },
 
   { id: "money", name: "Financial", icon: "icons/money.svg", page: "money.html",
     desc: "Trading bots and real estate deals: Tell and Flipside." },
@@ -83,10 +87,6 @@ const APPS = [
     about: "Exercises, body care and pain and tension relief in one calm app, with reminders to see a professional first when it matters.",
     web: "https://harborapps.github.io/BodiZen/",
     android: "https://github.com/harborapps/BodiZen/releases/latest/download/bodizen-arm64.apk" },
-
-  { id: "recipes", name: "Recipes", icon: "icons/recipes.svg",
-    desc: "Step-by-step recipes you can check off as you cook.",
-    web: "https://harborapps.github.io/Recipes/" },
 
   { id: "weatherball", name: "Weather Ball", icon: "icons/weather-ball.svg", section: "fun", back: "fun.html",
     desc: "Shake your phone for a guess from 25 years of weather.",
