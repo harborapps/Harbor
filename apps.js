@@ -57,7 +57,7 @@ const APPS = [
     web: "https://flipside.harborapps.workers.dev/" },
 
   { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
-    desc: "Hidden messages, a color puzzle, paint by numbers and more." },
+    desc: "Hidden messages, a color puzzle, a hunting game and more." },
 
   { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
     desc: "Hidden messages you can only read from the charging port.",
@@ -92,6 +92,10 @@ const APPS = [
   { id: "decant", name: "Decant", icon: "icons/decant.svg", section: "fun", back: "fun.html",
     desc: "Pour the colors apart. 120 levels and a shared leaderboard.",
     web: "https://iecpfvuw4qndx9nsft16a0j1.macaly.app/" },
+
+  { id: "spoor", name: "Spoor", icon: "icons/spoor.svg", section: "fun", back: "fun.html",
+    desc: "A 3D hunting game. Track 66 species across 12 places.",
+    web: "spoor/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",
     desc: "Blood trail tracking and property maps for deer hunters.",

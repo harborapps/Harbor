@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Spoor</title>
+<meta name="description" content="A free first-person hunting game: follow tracks, pick your weapon, and make the shot count. 66 species in 12 places, or hunt free range.">
+<meta name="theme-color" content="#ff6a1a">
+<link rel="icon" href="../icons/spoor.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+/* A hunter's back tag: blaze orange with black print, over the living scene. */
+:root{color-scheme:light;--tag:#ff6a1a;--tag2:#ff8540;--ink:#190f08;--paper:#fff4e8;--font:"National Park","Overpass",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:#8fa3ab;color:var(--ink);font:16px/1.45 var(--font);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#view{touch-action:none}#hud{pointer-events:none}#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,8,4,.34))}
+h1,h2,h3,p,dl,dd{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-mode="menu">
+<canvas id="view" aria-label="The hunting ground"></canvas><div id="vig" aria-hidden="true"></div><canvas id="hud" aria-hidden="true"></canvas>
+<p id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-weight:700;font-size:20px">Setting up the hunting ground…</p>
+
+<style>
+#menu{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-rows:41% 1fr}
+#menu header{padding:14px 18px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:space-between}
+h1{font-size:clamp(40px,11vw,64px);line-height:.95;font-weight:800}
+#menu header p{font-weight:600}#mName{font-size:24px;font-weight:800;line-height:1.1}
+#tag{pointer-events:auto;background:var(--tag);display:grid;grid-template-rows:1fr auto;border-radius:18px 18px 0 0;overflow:hidden}
+#opts{overflow-y:auto;padding:16px 16px 20px;display:grid;gap:18px;align-content:start;-webkit-overflow-scrolling:touch}
+#opts h2{font-size:18px;font-weight:800;margin-bottom:7px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chips button{min-height:44px;padding:6px 14px;border:2px solid var(--ink);border-radius:9px;background:transparent;font-weight:700;text-align:left;line-height:1.15}
+.chips small{display:block;font-size:13px;font-weight:600}.chips button[aria-checked=true]{background:var(--ink);color:var(--tag2)}
+@media(hover:hover){.chips button:hover:not([aria-checked=true]){background:var(--tag2)}}
+#card{background:var(--paper);border-radius:12px;padding:14px;margin-top:10px}#card h3{font-size:20px;font-weight:800;margin-bottom:8px}
+#card dl{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px}#card dt{font-size:13px;color:#6a4a35}#card dd{font-weight:700;line-height:1.2}
+#card table{width:100%;border-collapse:collapse;margin-top:13px;font-variant-numeric:tabular-nums}#card th{font-size:13px;font-weight:600;color:#6a4a35;text-align:right;padding:3px 0}#card td{text-align:right;padding:5px 0;border-top:1px solid #e5cdb6;font-weight:600;white-space:nowrap}#card th:first-child,#card td:first-child{text-align:left}.far{opacity:.5}
+.zero{font-size:13px;color:#6a4a35;margin-top:7px}.fit{margin-top:10px;padding:10px 12px;border-radius:8px;background:#dfe8c9}.fit[data-v=Marginal]{background:#ffdf9e}.fit[data-v^=Too]{background:#f6bba5}
+.sw{display:flex;gap:11px;align-items:center;min-height:44px;font-weight:600}.sw input{width:24px;height:24px;accent-color:var(--ink);flex:none}
+details{border-top:2px solid var(--ink);padding-top:10px}summary{font-weight:800;min-height:34px;cursor:pointer}details p{margin-top:7px;max-width:62ch}
+#go{padding:11px 16px 13px;border-top:2px solid var(--ink);background:var(--tag);display:flex;gap:14px;align-items:center;justify-content:space-between}#mBook{font-weight:600;font-size:14px;line-height:1.2}
+.big{min-height:52px;padding:0 26px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:800;font-size:19px;white-space:nowrap}
+@media(max-width:859px){#menu header{justify-content:flex-start;gap:6px}#menu header>div{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}#mName{font-size:20px}}
+@media(min-width:860px){#menu{grid-template:1fr/1fr min(470px,45%)}#tag{border-radius:0}#menu header{padding:28px 34px}h1{font-size:84px}#mName{font-size:32px}#opts{padding:24px}}
+</style>
+<main id="menu"><header><h1>Spoor</h1><div><p id="mName"></p><p id="mWhere"></p></div></header>
+<section id="tag" aria-label="Set up your hunt"><div id="opts">
+<div><h2>Where</h2><div class="chips" id="mPlace" role="radiogroup" aria-label="Where"></div></div>
+<div><h2>Hunt</h2><div class="chips" id="mMode" role="radiogroup" aria-label="Kind of hunt"></div><p id="mFree" hidden></p></div>
+<div id="mAnimalBox"><h2>Your animal</h2><div class="chips" id="mAnimal" role="radiogroup" aria-label="Your animal"></div></div>
+<div><h2>Season</h2><div class="chips" id="mSeason" role="radiogroup" aria-label="Season"></div></div>
+<div><h2>Weather</h2><div class="chips" id="mWeather" role="radiogroup" aria-label="Weather"></div></div>
+<div><h2>Time of day</h2><div class="chips" id="mTime" role="radiogroup" aria-label="Time of day"></div></div>
+<div><h2>Weapon</h2><div class="chips" id="mCat" role="radiogroup" aria-label="Kind of weapon"></div><div class="chips" id="mWeapon" role="radiogroup" aria-label="Weapon" style="margin-top:12px"></div><div id="card"></div></div>
+<div><label class="sw"><input type="checkbox" id="mGuide">Circle the heart when I aim (easier)</label><label class="sw"><input type="checkbox" id="mAttack">Dangerous animals can attack me</label><label class="sw"><input type="checkbox" id="mMute">Sound</label></div>
+<details><summary>How to hunt</summary>
+<p><b>Win:</b> five heart shots on the animal you picked. <b>Lose:</b> 300 points lost. A miss costs 25 and the wrong species costs 100.</p>
+<p><b>Free range:</b> any species counts and there is no wrong-species penalty. Misses still cost you. End the hunt from the pause screen to see your bag.</p>
+<p><b>Scoring:</b> heart 100 plus up to 40 for distance, lungs 40, head 15, gut 10, leg 5. Recovering an animal adds 50 after a heart shot, 20 otherwise. A heart shot on one you already wounded counts, for 60.</p>
+<p><b>Stalk:</b> animals see you, hear you and smell you. Keep the wind in your face, crouch, and stop when they look up. The white arrow shows where the wind is blowing.</p>
+<p><b>Danger:</b> big cats, bears, wolves and hyenas may hunt you, and buffalo, elephants, moose and others charge if crowded or wounded. A red arrow shows where it’s coming from. A chest shot stops it, a gunshot may turn it, and shooting an attacker never costs points. Lose all your health and the hunt is over.</p>
+<p><b>Track:</b> press Signs to make your animal’s prints and any blood stand out. Rain washes trails away and snow fills them in.</p>
+<p><b>Aim:</b> your hold steadies when you stand still, then tires if you wait too long. Running leaves you out of breath. A nervous animal can duck at the sound of a bowstring. Small numbers on the sight show where to hold at that many yards. The figure beside them is the range to what you’re pointing at.</p>
+<p><b>Computer:</b> mouse to look, W A S D to move, Shift to run, right click or E to aim, left click or Space to shoot, C to crouch, Q for signs, R to reload, wheel or Z to zoom, P to pause.</p>
+<p><b>Phone:</b> drag on the left to walk, further out to run. Drag on the right to look. The buttons do the rest.</p></details>
+</div><div id="go"><span id="mBook"></span><button class="big" id="mGo" type="button">Start hunt</button></div></section></main>
+
+<style>
+#play{position:fixed;inset:0;pointer-events:none;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.55)}#play button{pointer-events:auto}
+#tl{position:absolute;left:14px;top:12px}#quarry{font-size:19px;font-weight:800;line-height:1.1}#hearts{display:flex;gap:4px;margin:6px 0 5px}#hearts svg{width:21px;height:20px;display:block;fill:rgba(0,0,0,.35);stroke:#fff;stroke-width:1.8}#hearts .on svg{fill:#e3231b}
+#tr{position:absolute;right:14px;top:12px;text-align:right}#score{font-size:28px;font-weight:800;line-height:1;margin-right:54px}#bar{width:116px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);margin:9px 0 3px auto;overflow:hidden}#lost{height:100%;width:0;background:var(--tag);transition:width .3s}#lostn{font-size:13px}
+#bPause{position:absolute;right:0;top:-4px;width:44px;height:44px;border:0;border-radius:9px;background:rgba(20,14,8,.55)}#bPause svg{width:18px;height:18px;fill:#fff;display:block;margin:auto}
+#stealth{font-size:14px;margin-top:3px}#stealth::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#b8e08a;margin-right:6px}#stealth[data-l="1"]::before{background:#ffe066}#stealth[data-l="2"]::before{background:#ff9d2e}#stealth[data-l="3"]::before{background:#ff3b30}
+#hpb{width:124px;height:9px;border-radius:5px;background:rgba(0,0,0,.5);margin-top:7px;overflow:hidden}#hp{height:100%;width:100%;background:#a8dd7a;transition:width .3s}#hpb[data-l="1"] #hp{background:#ff4a36}#hurt{position:fixed;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,.25),rgba(130,0,0,.85))}
+#pops{position:absolute;left:14px;top:134px;display:grid;gap:5px;max-width:min(330px,72vw)}.pop{background:rgba(20,14,8,.72);padding:6px 11px;border-radius:8px;font-size:15px;line-height:1.25;text-shadow:none}.pop b{color:#c5ec92;font-size:18px}.pop.bad b{color:#ff9168}
+#toast,#sign{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 28px));padding:8px 14px;border-radius:9px;text-align:center;line-height:1.25;opacity:0;transition:opacity .25s;text-shadow:none}
+#toast{top:27%;background:var(--tag);color:var(--ink)}#toast.warn{background:#ffe066}#toast.danger{background:#c3140c;color:#fff;font-size:18px}#sign{bottom:92px;background:rgba(20,14,8,.68);font-size:15px;font-weight:600}#sign.yours{background:var(--tag);color:var(--ink);font-weight:700}#sign.blood{background:#8f1216}#toast.on,#sign.on{opacity:1}
+#gunbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.25;width:max-content;max-width:60vw}#gunbox{background:rgba(20,14,8,.5);padding:5px 13px;border-radius:9px}#ammo{font-size:19px;font-weight:800}
+#btns{position:absolute;right:12px;bottom:18px;display:none;grid-template:"z s" "c a" ". f"/auto auto;gap:10px;align-items:center;justify-items:center}#bZoom{grid-area:z}#bSigns{grid-area:s}#bCrouch{grid-area:c}#bAim{grid-area:a}#bFire{grid-area:f}#btns button{width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(20,14,8,.45);font-weight:800;font-size:14px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}#btns .on{background:var(--tag);color:var(--ink);border-color:var(--ink)}#bFire{width:88px!important;height:88px!important;background:rgba(227,35,27,.8)!important;font-size:18px!important}
+#stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,14,8,.2)}#stick.run{border-color:var(--tag)}#knob{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.75)}
+@media(max-width:559px){#pops{top:auto;bottom:84px;max-width:50vw}#toast{top:26%}}
+@media(pointer:coarse){#btns{display:grid}#sign{bottom:290px}#gunbox{left:16px;transform:none;text-align:left;max-width:44vw}}
+@media(pointer:coarse) and (max-height:500px){#sign{bottom:14px;left:42%;max-width:38vw}#btns{grid-template:"z s f" "c a f"/auto auto auto}#pops{top:100px}#toast{top:22%}}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,14,8,.78);color:#fff;font-weight:800;font-size:21px}#hearts span{font-size:19px;font-weight:800;line-height:20px}#mFree{margin-top:9px;font-weight:600}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,14,8,.45);overflow:auto}.sheet>div{background:var(--tag);border-radius:16px;padding:24px;width:min(440px,100%)}.sheet h2{font-size:42px;line-height:1.02;font-weight:800;margin-bottom:8px}.sheet p{font-weight:600}
+.acts{display:grid;gap:10px;margin-top:18px}.line{background:transparent;color:var(--ink);border:2px solid var(--ink)}#rStats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;padding:14px;border-radius:12px;background:var(--paper)}#rStats dt{font-size:13px;line-height:1.2;color:#6a4a35}#rStats dd{font-size:25px;font-weight:800;line-height:1.1}
+</style>
+<section id="play" hidden><div id="tl"><div id="quarry"></div><div id="hearts" role="img"></div><div id="stealth"></div><div id="hpb" role="img" aria-label="Your health"><div id="hp"></div></div></div>
+<div id="tr"><div id="score">0</div><button id="bPause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><div id="bar"><div id="lost"></div></div><div id="lostn"></div></div>
+<div id="hurt"></div><div id="pops" aria-live="polite"></div><div id="toast" role="status"></div><div id="sign"></div><div id="gunbox"><div id="ammo"></div><div id="gunname"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><div id="btns"><button id="bZoom" type="button" hidden>Zoom</button><button id="bSigns" type="button">Signs</button><button id="bCrouch" type="button">Crouch</button><button id="bAim" type="button">Aim</button><button id="bFire" type="button">Shoot</button></div></section>
+<div id="loading" hidden><p role="status"></p></div>
+<section id="pause" class="sheet" hidden><div><h2>Paused</h2><p>Your hunt is waiting.</p><div class="acts"><button class="big" id="pGo" type="button">Keep hunting</button><button class="big line" id="pEnd" type="button">End hunt</button><button class="big line" id="pQuit" type="button">Quit to menu</button></div></div></section>
+<section id="result" class="sheet" hidden><div><h2 id="rTitle"></h2><p id="rLine"></p><dl id="rStats"></dl><div class="acts"><button class="big" id="rKeep" type="button">Keep tracking</button><button class="big line" id="rAgain" type="button">Hunt this again</button><button class="big line" id="rMenu" type="button">Pick another hunt</button></div></div></section>
+<script>addEventListener('error',e=>{const l=document.getElementById('load');if(l)l.textContent='The game could not start here. Reload the page, or try another browser.'},true)</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="data.js"></script><script src="models.js"></script><script src="gfx.js"></script><script src="anatomy.js"></script><script src="post.js"></script><script src="world.js"></script><script src="game.js"></script>
+</body></html>
