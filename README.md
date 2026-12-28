@@ -21,7 +21,7 @@ Spoor, the hunting game, lives in this repo in `spoor/`. Vanish has its own page
 
 Loose Surface, the rally game, lives in `loose-surface/` (plain HTML and scripts, no build step).
 
-Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer, ECU32 Flasher (coming soon until its `url` is filled in) and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
+Car Projects is `car.html`, which links to AutoPsy (its download page is `app.html?id=autopsy`; entries in `apps.js` with `section: "car"` stay off the main page), the AI Car Computer, ECU32 Flasher and to `carphone.html` (the three car phone projects). Edit the `APPS` list in each page to change its squares.
 
 Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "tech"` (TeleScan and Night Vision), so add new ones there.
 
