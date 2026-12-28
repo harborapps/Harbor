@@ -3,14 +3,14 @@
    How a square behaves:
    - web only (no android)        -> opens the web app directly, no extra page.
    - has a download (android)     -> opens app.html?id=<id>, which offers the web app and the download.
-   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, and the Knowledge, Financial, Fun & Creative, Tech and Car pages).
+   - page set                     -> opens that page instead (Tip Jar, Vanish's own page, and the Knowledge, Financial, Fun & Creative, Games, Tech and Car pages).
    - link only                    -> opens the link directly (hardware projects on GitHub).
    - no web, no android, no page  -> "Coming soon" square, always shown at the end.
 
    Fields: id, name, icon, desc (short, for the square), about (one or two sentences for the app page),
            web (web app URL), android (APK link that always points to the newest release), page,
            link (a plain link, e.g. a GitHub project, opened directly),
-           section (shown on <section>.html instead of the main page: knowledge, money, fun, tech, car), back (where app.html's back link goes). */
+           section (shown on <section>.html instead of the main page: knowledge, money, fun, games, tech, car), back (where app.html's back link goes). */
 const APPS = [
   { id: "tip", name: "Tip Jar", icon: "icons/tipjar.svg", page: "tip.html",
     desc: "Like the apps? Chip in to help keep them free." },
@@ -57,7 +57,10 @@ const APPS = [
     web: "https://flipside.harborapps.workers.dev/" },
 
   { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
-    desc: "Hidden messages, a color puzzle, hunting and rally games, and more." },
+    desc: "Hidden messages, lottery picks, paint by numbers and more." },
+
+  { id: "games", name: "Games", icon: "icons/games.svg", page: "games.html",
+    desc: "Rally racing, hunting and a color puzzle." },
 
   { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
     desc: "Hidden messages you can only read from the charging port.",
@@ -89,15 +92,15 @@ const APPS = [
     desc: "Shake your phone for a guess from 25 years of weather.",
     web: "https://harborapps.github.io/Weather-Ball/" },
 
-  { id: "decant", name: "Decant", icon: "icons/decant.svg", section: "fun", back: "fun.html",
+  { id: "decant", name: "Decant", icon: "icons/decant.svg", section: "games", back: "games.html",
     desc: "Pour the colors apart. 120 levels and a shared leaderboard.",
     web: "https://iecpfvuw4qndx9nsft16a0j1.macaly.app/" },
 
-  { id: "spoor", name: "Spoor", icon: "icons/spoor.svg", section: "fun", back: "fun.html",
+  { id: "spoor", name: "Spoor", icon: "icons/spoor.svg", section: "games", back: "games.html",
     desc: "A 3D hunting game. Track 66 species across 12 places.",
     web: "spoor/" },
 
-  { id: "loosesurface", name: "Loose Surface", icon: "icons/loose-surface.svg", section: "fun", back: "fun.html",
+  { id: "loosesurface", name: "Loose Surface", icon: "icons/loose-surface.svg", section: "games", back: "games.html",
     desc: "Race lifted supercars down gravel and snow. Tilt to steer.",
     web: "loose-surface/" },
 

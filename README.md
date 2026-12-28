@@ -27,4 +27,4 @@ Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "
 
 ## Sub pages
 
-Knowledge (`knowledge.html`), Financial (`money.html`), Fun & Creative (`fun.html`), Tech Projects (`tech.html`) and Car Projects (`car.html`) each show the apps in `apps.js` whose `section` matches the page. To move an app onto one of them, give it that `section`, and a matching `back` if it has a download page.
+Knowledge (`knowledge.html`), Financial (`money.html`), Fun & Creative (`fun.html`), Games (`games.html`), Tech Projects (`tech.html`) and Car Projects (`car.html`) each show the apps in `apps.js` whose `section` matches the page. To move an app onto one of them, give it that `section`, and a matching `back` if it has a download page.
