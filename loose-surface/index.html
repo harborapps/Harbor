@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loose Surface</title>
+<link rel="icon" href="../icons/loose-surface.svg">
+<meta name="description" content="Loose Surface is a 3D rally driving game that runs in the browser on a phone or computer. You race a rally car or a lifted supercar on oversized tyres against the clock on a gravel forest stage, a snowy mountain pass at night, or a new road each day, with spoken pace notes, tilt, button, keyboard or gamepad steering, sliding physics and damage that lasts to the finish. Also known as a rally racer, off-road time trial or drift game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#15191b;--paper:#fff;--red:#e4311d;--mute:#5a6266;--line:#d9dcdd;--head:"Saira Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#e9cfa2;color:var(--ink);font:400 16px/1.45 Saira,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 18px/1 var(--head);color:inherit;background:none;border:0;padding:0 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1b7fd6;outline-offset:2px}
+h1,h2,p,dl,dd,ul{margin:0;padding:0}h1,h2{font-family:var(--head);font-weight:800;line-height:1}
+.main{background:var(--red);color:#fff;font-size:24px;font-weight:800;min-height:56px;width:100%}.main:hover{background:#c92613}.main:disabled{background:#a9aeb0}
+.sub{border:2px solid var(--ink)}.sub:hover{background:var(--ink);color:#fff}
+dl{display:flex;flex-wrap:wrap;gap:4px 22px}dt{font-size:13px;color:var(--mute)}dd{font:700 20px/1.1 var(--head);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="menu">
+<canvas id="view" aria-label="The stage"></canvas>
+
+<style>
+#menu{opacity:.999;position:fixed;left:0;top:0;bottom:0;width:min(400px,46vw);background:var(--paper);padding:26px 24px 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}#menu>*{flex:none}#go{position:sticky;bottom:0;z-index:1}
+#menu h1{font-size:50px;letter-spacing:-.01em}
+#stages{display:flex;gap:0;border-bottom:3px solid var(--ink)}#stages button{flex:1;padding:0 6px;font-size:18px;color:var(--mute)}#stages button[aria-pressed=true]{background:var(--ink);color:#fff}
+#map{width:100%;height:64px;display:block}#map path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#menu p{font-size:15px;color:#3b4245}
+.car{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;border-block:1px solid var(--line);padding:6px 0;text-align:center}.car h2{font-size:28px}.car button{font-size:30px;min-height:48px}
+.foot{display:flex;gap:10px}.foot button{flex:1}#cInfo{min-height:3.9em}
+.seg{display:flex;border:2px solid var(--ink)}.seg button{flex:1;padding:0 6px;font-size:17px;min-height:42px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}#padRow{display:none}.touch #padRow{display:grid;gap:6px}.touch .car{margin-top:-6px}#tiltMsg:empty{display:none}
+#load{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;font:700 18px/1.2 var(--head);padding:12px 16px;max-width:80vw}
+@media (max-aspect-ratio:1/1){#menu{top:auto;width:100%;max-height:74%;padding:14px 16px 12px;gap:8px}#menu>div:has(>#map) svg{display:none}#menu h1{font-size:38px}#map{height:46px}#load{top:20px;bottom:auto}#cInfo{min-height:3em}#menu p{font-size:14px}.car{padding:2px 0}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#menu{padding:10px 16px 0;gap:6px;width:min(400px,52vw)}#menu svg,#sBest,#cInfo{display:none}.foot{padding-bottom:10px}#menu h1{font-size:30px}#map{height:34px}.car{padding:0}.main{min-height:46px}#cInfo{min-height:0}#menu p{font-size:13px}}
+</style>
+<main id="menu">
+  <h1>Loose Surface</h1>
+  <div id="stages" role="group" aria-label="Stage"></div>
+  <div><svg id="map" role="img" aria-label="Map of the stage" preserveAspectRatio="xMidYMid meet"></svg><p id="sInfo">Building the first stage.</p></div>
+  <dl id="sBest"></dl>
+  <div class="seg" role="group" aria-label="Kind of car"><button type="button" data-cls="super">Lifted supercars</button><button type="button" data-cls="rally">Rally cars</button></div>
+  <div class="car"><button id="cPrev" type="button" aria-label="Previous car">‹</button><h2 id="cName">Norrda K4</h2><button id="cNext" type="button" aria-label="Next car">›</button></div>
+  <p id="cInfo"></p>
+  <div id="padRow"><div class="seg" role="group" aria-label="How to steer on this phone"><button type="button" data-pads="arrows">Buttons</button><button type="button" data-pads="tilt">Tilt phone</button><button type="button" data-pads="slide">Thumb slide</button></div><p id="tiltMsg" role="status"></p></div>
+  <button id="go" class="main" type="button" disabled>Start stage</button>
+  <div class="foot"><button id="bOpts" class="sub" type="button">Controls and settings</button><button id="bFull" class="sub" type="button">Full screen</button></div>
+</main>
+<div id="load" role="status">Loading</div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000a,0 0 12px #0006}
+#hud button{pointer-events:auto}
+.tl{position:absolute;left:16px;top:12px}#clock{font:800 40px/1 var(--head);font-variant-numeric:tabular-nums}#split{font:800 24px/1.2 var(--head);min-height:29px}#split.up{color:#7dff9b}#split.down{color:#ffb3a8}#dmg{font:700 17px/1.2 var(--head)}#dmg.warn{color:#ffd95c}#dmg.bad{color:#ff9d90}
+.tc{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+#notes{list-style:none;display:flex;align-items:flex-start;gap:4px;text-shadow:none}
+#notes li{background:var(--paper);color:var(--ink);width:58px;height:70px;display:flex;flex-direction:column;align-items:center;opacity:.86;overflow:hidden}
+#notes li:first-child{width:92px;height:112px;opacity:1}#notes svg{width:44px;height:44px;flex:none}#notes li:first-child svg{width:72px;height:72px}
+#notes b{font:800 19px/1 var(--head)}#notes li:first-child b{font-size:26px}#notes small{font:700 13px/1 var(--head)}#notes li:not(:first-child) small{display:none}
+#notes li.hot{border-top:6px solid var(--red)}#notes.near li:first-child{background:var(--red);color:#fff}
+#dist{font:800 20px/1 var(--head)}
+.tr{position:absolute;right:12px;top:10px;display:flex;gap:6px}.tr button{background:#15191bb8;color:#fff;font-size:17px}
+.bc{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:end;width:190px;justify-content:center}
+#kmh{font:800 64px/.85 var(--head);font-variant-numeric:tabular-nums;text-align:right;min-width:92px}#gear{font:800 40px/.9 var(--head)}
+.rev{grid-column:1/-1;height:8px;background:#0007;margin-top:8px;overflow:hidden}#rev{height:100%;background:#fff;transform-origin:left}#rev.red{background:var(--red)}
+.prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:#0006}#here{position:absolute;top:-4px;width:6px;height:14px;margin-left:-3px;background:var(--red)}
+#msg{position:absolute;left:0;right:0;top:34%;text-align:center;font:800 clamp(34px,7vw,64px)/1 var(--head);padding:0 20px}
+#probe{position:absolute;left:0;right:0;top:46%;text-align:center;font:700 16px/1.3 var(--head);white-space:pre-wrap;background:#15191bb8;padding:6px}[data-mode=run]{touch-action:none}#pads{display:none}.touch #pads{display:block}
+#steer{position:absolute;left:0;bottom:6px;width:42%;height:46%;pointer-events:auto;touch-action:none}
+#steer::before{content:"";position:absolute;left:12%;right:12%;bottom:58px;height:4px;background:#fff9}
+#knob{position:absolute;left:50%;bottom:30px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:#ffffffd9;box-shadow:0 2px 10px #0006}
+#steer[data-kind=arrows]::before,#steer[data-kind=arrows] #knob{display:none}#steer span{display:none}
+#steer[data-kind=arrows] span{display:grid;place-items:center;position:absolute;bottom:20px;width:44%;height:92px;background:#15191b99;font:800 44px/1 var(--head)}#steer span+span{right:0}#steer span:first-of-type{left:12px}#steer[data-v="-1"] span:first-of-type,#steer[data-v="1"] span:last-of-type{background:var(--red)!important}
+.ped{position:absolute;touch-action:none;background:#15191b99;color:#fff;border:2px solid #fff9;padding:0;font-size:19px}.ped.on{background:var(--red)}
+#tGas{right:12px;bottom:20px;width:84px;height:128px}#tBrake{right:106px;bottom:20px;width:84px;height:92px}#tHand{right:12px;bottom:158px;width:84px;height:58px;font-size:16px}#tRec{right:106px;bottom:122px;width:84px;height:44px;font-size:16px}
+#tUp,#tDown{display:none;width:84px;height:48px;right:12px;font-size:16px}.manual #tUp,.manual #tDown{display:block}#tDown{bottom:226px}#tUp{bottom:280px}
+.tilt #steer{display:none}.tilt #tBrake{right:auto;left:12px;height:128px}.tilt #tHand{right:auto;left:106px;bottom:20px;height:92px}.tilt #tRec{bottom:20px}#tbar{display:none;grid-column:1/-1;position:relative;height:4px;background:#fff9;margin-top:10px}.touch.tilt #tbar{display:block}#tdot{position:absolute;left:50%;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff}
+.touch.tilt.manual #tUp{bottom:158px}.touch.tilt.manual #tDown{bottom:158px;right:auto;left:12px}
+@media (min-width:1500px) and (min-height:800px){#clock{font-size:56px}#dmg{font-size:22px}#split{font-size:34px}#kmh{font-size:92px;min-width:132px}#gear{font-size:58px}.bc{width:270px}#notes li:first-child{width:124px;height:150px}#notes li:first-child svg{width:98px;height:98px}#notes li:first-child b{font-size:34px}#notes li{width:78px;height:94px}#notes svg{width:60px;height:60px}#dist{font-size:28px}}
+.stuck #tRec{background:var(--red)}#tip{display:none;position:absolute;left:0;right:0;top:52%;text-align:center;font:700 24px/1.1 var(--head)}.stuck #tip{display:block}
+@media (max-aspect-ratio:1/1){.tl{top:12px}#clock{font-size:32px}.tc{top:112px}.touch .bc{left:24%;bottom:128px}.touch.tilt .bc{left:50%;bottom:118px}#steer{width:48%;height:34%}#msg{top:44%}#tip{top:56%}.tr button{padding:0 10px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#notes li:first-child{width:74px;height:88px}#notes li:first-child svg{width:54px;height:54px}#notes li{width:48px;height:58px}#notes svg{width:36px;height:36px}#notes li:first-child b{font-size:22px}#clock{font-size:32px}#kmh{font-size:48px}#gear{font-size:32px}.bc{bottom:12px}}
+</style>
+<div id="hud" hidden>
+  <div class="tl"><div id="clock">0:00.0</div><div id="dmg">No damage</div><div id="split"></div></div>
+  <div class="tc"><ul id="notes" aria-label="Next corners"></ul><div id="dist"></div></div>
+  <div class="tr"><button id="bCam" type="button">Camera</button><button id="bPause" type="button">Pause</button></div>
+  <div id="probe" hidden></div>
+  <div id="msg" role="status"></div><div id="tip">Hold Recover (R) to get back on the road</div>
+  <div class="bc"><div id="kmh">0</div><div id="gear">N</div><div class="rev"><div id="rev"></div></div><div id="tbar"><div id="tdot"></div></div></div>
+  <div id="pads">
+    <div id="steer" data-kind="slide" data-v="0"><span>‹</span><span>›</span><div id="knob"></div></div>
+    <button id="tGas" class="ped" type="button">Gas</button><button id="tBrake" class="ped" type="button">Brake</button><button id="tHand" class="ped" type="button">Handbrake</button><button id="tRec" class="ped" type="button">Recover</button><button id="tUp" class="ped" type="button">Gear +</button><button id="tDown" class="ped" type="button">Gear −</button>
+  </div>
+  <div class="prog"><div id="here"></div></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;display:grid;place-items:center;background:#15191b8c;padding:12px}
+.sheet>div{background:var(--paper);width:min(440px,100%);max-height:100%;overflow-y:auto;padding:24px;display:grid;gap:14px}
+.sheet h2{font-size:44px}#end h2{font-size:64px;font-variant-numeric:tabular-nums}#eRows{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-block:1px solid var(--line);padding:12px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;border-bottom:1px solid var(--line)}.sheet select{font:600 16px Saira,sans-serif;min-height:40px;max-width:60%}.sheet input.wide{width:150px}.sheet input:not(.wide){width:26px;height:26px;accent-color:var(--red);flex:none}
+kbd{font:700 15px/1 var(--head);background:#eceeee;padding:3px 7px}.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:15px}
+@media (max-height:480px){.sheet>div{padding:14px 18px;gap:8px}#end h2{font-size:44px}.main{min-height:46px}}
+</style>
+<div id="end" class="sheet" hidden role="dialog" aria-label="Result"><div><h2 id="eTitle"></h2><p id="eSub"></p><dl id="eRows"></dl><button id="again" class="main" type="button">Run it again</button><button id="toMenu" class="sub" type="button">Change stage or car</button></div></div>
+<div id="pause" class="sheet" hidden role="dialog" aria-label="Paused"><div><h2>Paused</h2><button id="resume" class="main" type="button">Carry on</button><div class="two"><button id="retry" class="sub" type="button">Restart stage</button><button id="quit" class="sub" type="button">Leave stage</button></div></div></div>
+<div id="opts" class="sheet" hidden role="dialog" aria-label="Controls and settings"><div>
+  <h2>Controls</h2>
+  <p>On a phone, pick Buttons, Tilt phone or Thumb slide on the first screen. With tilt, the right half of the screen is gas and the left half is brake. Tilt reads the motion sensor. To swing the tail, lift off, flick away from the corner, then turn in.</p>
+  <div class="keys"><span><kbd>W A S D</kbd> or arrows</span><span>Drive</span><span><kbd>Space</kbd></span><span>Handbrake</span><span>Hold <kbd>R</kbd></span><span>Recover, 5 s penalty</span><span><kbd>C</kbd></span><span>Camera</span><span><kbd>Q</kbd> <kbd>E</kbd></span><span>Gears, when manual</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
+  <p>Gamepads work too: triggers for pedals, left stick to steer, A for the handbrake.</p>
+  <div>
+    <label for="oAssist">Driving help<input id="oAssist" type="checkbox" data-o="assist"></label>
+    <label for="oMan">Manual gears<input id="oMan" type="checkbox" data-o="manual"></label>
+    <label for="oTilt">Tilt sensitivity<input id="oTilt" type="range" min="15" max="45" class="wide"></label>
+    <label for="oVoice">Co-driver voice<input id="oVoice" type="checkbox" data-o="voice"></label>
+    <label for="oGhost">Ghost of your best run<input id="oGhost" type="checkbox" data-o="ghost"></label>
+    <label for="oQ">Picture<select id="oQ"><option value="0">Phone</option><option value="1">High, with shadows</option><option value="2">Workstation, everything on</option></select></label>
+    <label for="oProbe">Show what the controls are sending<input id="oProbe" type="checkbox" data-o="probe"></label>
+    <label for="oMute">Mute all sound<input id="oMute" type="checkbox" data-o="mute"></label>
+  </div>
+  <button id="closeOpts" class="main" type="button">Done</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="track.js"></script>
+<script src="stages.js"></script>
+<script src="physics.js"></script>
+<script src="world.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

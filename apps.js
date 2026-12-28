@@ -57,7 +57,7 @@ const APPS = [
     web: "https://flipside.harborapps.workers.dev/" },
 
   { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
-    desc: "Hidden messages, a color puzzle, a hunting game and more." },
+    desc: "Hidden messages, a color puzzle, hunting and rally games, and more." },
 
   { id: "lowkey", name: "Lowkey", icon: "icons/lowkey.svg", section: "fun", back: "fun.html",
     desc: "Hidden messages you can only read from the charging port.",
@@ -96,6 +96,10 @@ const APPS = [
   { id: "spoor", name: "Spoor", icon: "icons/spoor.svg", section: "fun", back: "fun.html",
     desc: "A 3D hunting game. Track 66 species across 12 places.",
     web: "spoor/" },
+
+  { id: "loosesurface", name: "Loose Surface", icon: "icons/loose-surface.svg", section: "fun", back: "fun.html",
+    desc: "Race lifted supercars down gravel and snow. Tilt to steer.",
+    web: "loose-surface/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",
     desc: "Blood trail tracking and property maps for deer hunters.",
