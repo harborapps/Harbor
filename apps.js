@@ -92,7 +92,7 @@ const APPS = [
     desc: "Shake your phone for a guess from 25 years of weather.",
     web: "https://harborapps.github.io/Weather-Ball/" },
 
-  { id: "decant", name: "Decant", icon: "icons/decant.svg", section: "games", back: "games.html",
+  { id: "topshelf", name: "Top Shelf", icon: "icons/top-shelf.svg", section: "games", back: "games.html",
     desc: "Pour the colors apart. 120 levels and a shared leaderboard.",
     web: "https://iecpfvuw4qndx9nsft16a0j1.macaly.app/" },
 
