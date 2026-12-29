@@ -15,7 +15,7 @@ export const PETS: Kind[] = [
 export const MAX_PETS = 8
 type Ring = [z: number, y: number, rx: number, ry: number]
 /** Smooth tube through a list of rings, coloured point by point. */
-function loft(r: Ring[], col: (x: number, y: number, z: number, a: number) => RGB, seg = 26, sub = 7) {
+export function loft(r: Ring[], col: (x: number, y: number, z: number, a: number) => RGB, seg = 26, sub = 7) {
   const P: number[] = [], C: number[] = [], I: number[] = [], cr = (a: number, b: number, c: number, d: number, t: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), n = (r.length - 1) * sub
   for (let i = 0; i <= n; i++) { const k = Math.min(r.length - 2, Math.floor(i / sub)), t = i / sub - k, g = (j: number) => cr(r[Math.max(0, k - 1)][j], r[k][j], r[k + 1][j], r[Math.min(r.length - 1, k + 2)][j], t), z = g(0), y = g(1), rx = Math.max(0.004, g(2)), ry = Math.max(0.004, g(3)); for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2, x = Math.sin(a) * rx, yy = y + Math.cos(a) * ry; P.push(x, yy, z); C.push(...col(x, yy, z, a)) } }
   for (let i = 0; i < n; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; I.push(a, b, a + 1, b, b + 1, a + 1) }

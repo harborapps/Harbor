@@ -71,7 +71,7 @@ export const ADS: [string, string, string][] = [
   ['MAGIC MURRAY', 'NOW WITH BOTH HANDS', '#c08cff'], ['DESERT STORAGE', 'WE DON\'T ASK', '#ffcf7a'],
 ]
 export const SHOPS = ['PAWN & ORDER', 'CASH 4 REGRETS', 'QUIK WED', 'LIQUOR-ISH', 'TATTOO REMORSE', 'SMOKE ZONE', 'BAD DECISIONS BAR', '24HR TUXEDO', 'DISCOUNT MAGIC', 'LUCKY LAUNDRY', 'NAILS & BAILS', 'MOTEL 5½', 'VAPE ESCAPE', 'GOLD-ISH JEWELRY']
-export const CASINOS = ['MOONSHOT', 'ZIGGURAT', 'BIG TOP', 'LAVA ROYALE', 'THE HIGH DICE', 'LAGO GRANDE', 'BOOT HILL', 'THE BIG SPIN', 'GILDED CACTUS', 'PLATINUM NUGGET']
+export const CASINOS = ['THE SPLAT', 'SEIZERS PALACE', 'CIRCUS CIRCUITS', 'THE GARAGE', 'OMG GRAND', 'BELLAGI-NO', 'THE FLAMIN-GOAT', 'THE STINK', 'WYNN OR LOSE', 'THE FLUXOR']
 export const UPGRADES = [
   { id: 'bag', name: 'Insulated bag', desc: 'Food cools 18% slower per level', cost: [150, 400, 900] },
   { id: 'holder', name: 'Cup holders', desc: 'Spills and crushing cut 20% per level', cost: [150, 400, 900] },

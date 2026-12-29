@@ -36,12 +36,12 @@ export class Geo {
     const rx = nz * w / 2, rz = -nx * w / 2
     this.quad([x - rx, y - h / 2, z - rz], [x + rx, y - h / 2, z + rz], [x + rx, y + h / 2, z + rz], [x - rx, y + h / 2, z - rz], nx, 0, nz, uv, col)
   }
-  add(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, col: RGB) {
+  add(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, col: RGB | null) {
     const q = g.index ? g.toNonIndexed() : g.clone()
     if (m) q.applyMatrix4(m)
-    const P = q.attributes.position.array, N = q.attributes.normal.array, U = q.attributes.uv?.array
+    const P = q.attributes.position.array, N = q.attributes.normal.array, U = q.attributes.uv?.array, K = q.attributes.color?.array
     for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(N[i]) }
-    for (let i = 0; i < P.length / 3; i++) { this.u.push(U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0); this.c.push(col[0], col[1], col[2]) }
+    for (let i = 0; i < P.length / 3; i++) { this.u.push(U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0); if (col) this.c.push(col[0], col[1], col[2]); else this.c.push(K![i * 3], K![i * 3 + 1], K![i * 3 + 2]) }
     q.dispose()
   }
   geometry() {
