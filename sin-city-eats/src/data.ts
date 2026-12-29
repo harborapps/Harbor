@@ -43,6 +43,11 @@ export const ROOF_CUSTOMERS: Customer[] = [
   { who: 'Rooftop pool party', note: 'No elevator. Find a helicopter.', good: 'HE CAME FROM THE SKY!', bad: 'The DJ is making fun of you.', pay: 2.6, tight: 1.35 },
   { who: 'Penthouse, name withheld', note: 'My lawyers say I may not leave the roof.', good: 'Discreet. Loud, but discreet.', bad: 'I have fired people for less.', pay: 3, tight: 1.25 },
 ]
+export const CLUB_CUSTOMERS: Customer[] = [
+  { who: 'The Velvet Cactus, backstage', note: 'Six dancers, one break, zero patience. Bring it to the bar.', good: 'You are our favorite person tonight.', bad: 'We danced on an empty stomach. In heels.', pay: 1.7, tight: 1.05 },
+  { who: 'DJ at the Velvet Cactus', note: 'Cannot leave the booth. Ask at the bar.', good: 'This next one goes out to the food guy!', bad: 'I am playing polka until you apologize.', pay: 1.5, tight: 1.05 },
+  { who: 'VIP room 3, Velvet Cactus', note: 'Leave it at the bar. Do NOT knock.', good: 'We worked up quite an appetite. Thanks.', bad: 'You knocked. Why did you knock?', pay: 2, tight: 1 },
+]
 export const THIEVES = [
   { who: 'Drunk tourist', lines: ['BUFFET\'S HERE!', 'Finders keepers, bro!'] },
   { who: 'Rival courier', lines: ['My order now!', 'Nice bag. Mine.'] },

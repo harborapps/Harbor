@@ -12,7 +12,7 @@ export function spin(bet: number) {
 }
 /** The one machine that is on your side. $20 loads 20 plays. */
 export interface Gold { left: number; gap: number; jack?: number }
-export const JACKPOT = 25000
+export const JACKPOTS = [25000, 50000, 100000, 500000]
 /** Spins until the next big one: 8 to 12. Saved with the game, so leaving does not reset it. */
 const nextJack = () => 8 + Math.floor(Math.random() * 5)
 export function goldSpin(g: Gold) {
@@ -20,7 +20,7 @@ export function goldSpin(g: Gold) {
   if (g.gap <= 0) { win += 5; g.gap = Math.random() < 0.5 ? 3 : 6; reels = [5, 5, 2] }
   const q = Math.random(); const J: [number, number][] = [[0.003, 500], [0.008, 250], [0.02, 100], [0.04, 50]]; for (const [p, v] of J) if (q < p) { win += v; reels = v > 200 ? [2, 2, 2] : [1, 1, 1]; break }
   if (!g.jack || g.jack < 1 || g.jack > 12) g.jack = nextJack()
-  if (--g.jack <= 0) { win += JACKPOT; reels = [0, 0, 0]; g.jack = nextJack() }
+  if (--g.jack <= 0) { win += JACKPOTS[Math.floor(Math.random() * 4)]; reels = [0, 0, 0]; g.jack = nextJack() }
   return { reels, win }
 }
 

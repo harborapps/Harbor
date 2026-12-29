@@ -66,6 +66,9 @@
 .sce-cut[data-on='1'] { opacity: 1; } .sce-cut b { font: 400 clamp(34px, 9vw, 96px)/1 'Bungee', Impact, sans-serif; color: hsl(var(--sce-red)); text-align: center; transform: rotate(-3deg); }
 .sce-tk { display: none; }
 @media (pointer: coarse) { .sce-tk { display: block; } .sce-kk { display: none; } }
+.sce-cut[data-soft='1'] { background: hsl(var(--sce-black)); } .sce-cut[data-soft='1'] b { color: hsl(var(--sce-cream)); font: 600 clamp(24px, 4.4vw, 40px)/1.2 'Barlow Condensed', sans-serif; transform: none; max-width: 24ch; }
+.sce-own { display: inline-flex; gap: 2px; }
+.sce-felt[data-k='car'] { background: hsl(var(--sce-panel)); border-color: hsl(205 100% 64%); } .sce-felt[data-k='dancer'] { background: hsl(300 45% 9%); border-color: hsl(330 100% 64%); }
 /* touch pad */
 .sce-pad { display: none; }
 @media (pointer: coarse) {

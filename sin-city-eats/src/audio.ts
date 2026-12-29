@@ -20,6 +20,8 @@ export class Sound {
     const f = o.heli ? 24 : 42 + o.rpm * 120; s(this.eng.frequency, f); s(this.eng2.frequency, f * (o.heli ? 2.02 : 0.503)); s(this.ef.frequency, 240 + o.rpm * 1100); s(this.eg.gain, o.on ? (o.heli ? 0.2 : 0.07 + o.rpm * 0.07) : 0)
     s(this.sir.frequency, 700 + 330 * Math.sin(o.t * 4.2)); s(this.sg.gain, o.siren * 0.07); s(this.rg.gain, o.rain * 0.09); s(this.sk.gain, clamp(o.skid, 0, 1) * 0.12); s(this.mg.gain, o.inCar && this.radio ? 0.22 : 0, 0.2); if (o.inCar && this.radio) this.beat()
   }
+  /** Four-on-the-floor for the club. */
+  club() { if (!this.ctx) return; const c = this.ctx, sp = 60 / 124 / 4; if (this.next < c.currentTime) this.next = c.currentTime + 0.05; while (this.next < c.currentTime + 0.15) { const i = this.step++, T = this.next, b = i % 16, r = [45, 45, 48, 43][Math.floor(i / 32) % 4], hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12); if (b % 4 === 0) this.tone(135, 0.18, 'sine', 0.5, T, 42); if (b % 4 === 2) this.hiss(0.05, 7500, 0.12, T, undefined, 'highpass'); if (b % 4 !== 0) this.tone(hz(r - 12), 0.1, 'sawtooth', 0.1, T); if (b % 8 === 4) this.hiss(0.1, 2200, 0.16, T); if (b % 8 === 3) for (const n of [12, 15, 19]) this.tone(hz(r + n), 0.14, 'triangle', 0.05, T); this.next += sp } }
   private beat() {
     const c = this.ctx!, sp = 60 / 104 / 4; if (this.next < c.currentTime) this.next = c.currentTime + 0.05
     while (this.next < c.currentTime + 0.15) {

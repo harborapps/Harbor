@@ -105,7 +105,7 @@ const APPS = [
     web: "dirt-exotic-racing/" },
 
   { id: "sincityeats", name: "Sin City Eats", icon: "icons/sin-city-eats.svg", section: "games", back: "games.html",
-    desc: "Deliver food in neon Vegas. Steal whatever gets you there.",
+    desc: "Deliver food in neon Vegas. Steal whatever gets you there. Ages 17+.",
     web: "sin-city-eats/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",

@@ -4,14 +4,14 @@ import { Atlas } from './textures'
 import { Geo, Hash, mat, mulberry, rgb, shuffle, type RGB } from './util'
 
 export interface Door { x: number; z: number; nx: number; nz: number; name: string; col: string }
-export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets'; x: number; z: number; r: number; name: string; price: number; gold?: boolean }
+export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets' | 'car' | 'dancer' | 'bar' | 'show'; x: number; z: number; r: number; name: string; price: number; gold?: boolean; i?: number }
 const NAMES = ['LUCKY LLAMA', 'TRIPLE REGRET', 'CASH TORNADO', 'RENT MONEY', 'WILD ALIMONY', "GRANDMA'S PURSE", 'DIAMOND-ISH', "PHARAOH'S REFUND", 'COYOTE CASH', 'BUFFET BONANZA', 'NEON COWBOY', 'KARMA KARMA', 'HOT DICE HANK', 'SEVENS AND UPS', 'MOONLIGHT MONEY', 'CACTUS JACKPOT', 'BIG FISH BARRY', 'ROYAL FLUSHED', 'DESERT DOLLARS', 'JACKPOT JANICE', 'TUMBLEWEED', 'SILVER TONGUE', 'LAST CALL', 'VOLCANO PAYDAY', 'SPACE CHEESE', 'BANANA HEIST', 'MIDNIGHT MULE', 'SWEET CHERRY']
 const HUE = ['#ff2d7a', '#29d3ff', '#ffb52d', '#b07aff', '#3dffa0', '#ff5a2d', '#ffe14a'], PRICES = [1, 2, 3, 4, 5, 6, 8, 10]
 export const RX = 5000
 
 /** A walk-in casino floor. Built on entry far from the city, thrown away on exit. */
 export class Room {
-  group = new THREE.Group(); hash = new Hash(); spots: Spot[] = []; people: Human[] = []; lamps: THREE.Vector3[] = []; private junk: { dispose(): void }[] = []
+  group = new THREE.Group(); hash = new Hash(); spots: Spot[] = []; people: Human[] = []; lamps: THREE.Vector3[] = []; label = 'CASINO'; amb = 1.9; lines = ['Come ON!', 'One more. ONE more.', 'It is due. I can feel it.', 'That was my rent.', 'I am up! I am down.']; private junk: { dispose(): void }[] = []
   constructor(public door: Door, big: boolean) {
     let sd = 7; for (const c of door.name) sd = (sd * 31 + c.charCodeAt(0)) | 0; const r = mulberry(sd), plat = door.name === 'PLATINUM NUGGET', G: Record<string, Geo> = {}, g = (k: string) => (G[k] ||= new Geo()), at = new Atlas(4, 16, 512, 128), pr = new Atlas(4, 4, 128, 64), W: RGB = [1, 1, 1], X = 24, Z = 17, H = 6.4
     const solid = (x0: number, x1: number, z0: number, z1: number, y1: number, y0 = 0) => this.hash.box({ x0: x0 + RX, x1: x1 + RX, z0, z1, y0, y1 }), box = (k: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: RGB) => g(k).box(x0, x1, y0, y1, z0, z1, c, true, 4)
@@ -46,6 +46,7 @@ export class Room {
     const S = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), B = (m?: THREE.Texture) => new THREE.MeshBasicMaterial({ vertexColors: true, map: m || null }), M: Record<string, THREE.Material> = { floor: S({ map: ct, roughness: 0.95 }), plain: S({ roughness: 0.8 }), metal: S({ roughness: 0.32, metalness: 0.55 }), felt: S({ roughness: 1 }), neon: B(), sign: B(at.t), price: B(pr.t), reel: B(rt) }; this.junk.push(ct, rt, at.t, pr.t)
     for (const k in G) { const m = new THREE.Mesh(G[k].geometry(), M[k]); m.position.x = RX; this.group.add(m) }
   }
+  anim(_t: number, _dt: number) { /* nothing moves but the money */ }
   height() { return 0 } ground() { return 0 } clampPos() { /* walls do it */ }
   near(p: { x: number; z: number }) { let b: Spot | null = null, bd = 9; for (const s of this.spots) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; b = s } } return b }
   dispose() { this.group.traverse((o: any) => { o.geometry?.dispose(); o.material?.dispose() }); this.junk.forEach(j => j.dispose()) }

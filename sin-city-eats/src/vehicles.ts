@@ -12,6 +12,10 @@ export const SPECS: Record<string, Spec> = {
   suv: S({ id: 'suv', name: 'Soccer Dad SUV', L: 4.9, W: 1.98, H: 1.82, belt: 1.12, nose: 0.98, tail: 1.1, roofR: -2, deck: -2.3, wr: 0.4, vmax: 32, acc: 7, grip: 0.85, mass: 1.5, base: 2.9 }),
   pickup: S({ id: 'pickup', name: 'Desert Pickup', L: 5.5, W: 2, H: 1.86, belt: 1.12, nose: 1, hood: 1.35, roofF: 0.75, roofR: -0.45, deck: -0.65, tail: 1.1, wr: 0.42, base: 3.4, vmax: 33, acc: 8, grip: 0.8, mass: 1.6, bed: true }),
   super: S({ id: 'super', name: 'Venganza GT', L: 4.5, W: 2.02, H: 1.13, belt: 0.74, nose: 0.42, hood: 1.15, roofF: 0.1, roofR: -0.75, deck: -1.7, tail: 0.82, wr: 0.35, vmax: 62, acc: 17, grip: 1.35, mass: 0.95, wing: true }),
+  civvy: S({ id: 'civvy', name: 'Rusty Civvy', L: 4.3, W: 1.7, H: 1.36, belt: 0.84, nose: 0.6, hood: 0.85, roofF: 0.15, roofR: -0.95, deck: -1.6, tail: 0.86, wr: 0.3, base: 2.6, vmax: 29, acc: 6.5, grip: 0.9, mass: 0.9 }),
+  ffiddy: S({ id: 'ffiddy', name: 'Rusty F-Fiddy', L: 5.5, W: 2, H: 1.86, belt: 1.14, nose: 1.04, hood: 1.35, roofF: 0.8, roofR: -0.4, deck: -0.6, tail: 1.12, wr: 0.42, base: 3.4, vmax: 28, acc: 6.5, grip: 0.75, mass: 1.7, bed: true }),
+  soobie: S({ id: 'soobie', name: 'Rusty Soobie Wagon', L: 4.65, W: 1.78, H: 1.5, belt: 0.9, nose: 0.72, hood: 0.95, roofF: 0.25, roofR: -1.9, deck: -2.18, tail: 0.92, wr: 0.33, base: 2.65, vmax: 31, acc: 7.5, grip: 1.05, mass: 1.05 }),
+  oro: S({ id: 'oro', name: 'Oro Supremo V12', L: 4.75, W: 2.1, H: 1.1, belt: 0.76, nose: 0.36, hood: 1, roofF: 0.32, roofR: -0.6, deck: -1.85, tail: 0.88, wr: 0.37, vmax: 80, acc: 24, grip: 1.6, mass: 1.6, wing: true }),
   strega: S({ id: 'strega', name: 'Strega SV', L: 4.7, W: 2.06, H: 1.1, belt: 0.78, nose: 0.35, hood: 0.85, roofF: 0.3, roofR: -0.5, deck: -1.8, tail: 0.92, wr: 0.36, vmax: 66, acc: 18, grip: 1.3, wing: true }),
   corsaro: S({ id: 'corsaro', name: 'Corsaro 12C', L: 4.55, W: 1.98, H: 1.15, belt: 0.72, nose: 0.46, hood: 1.0, roofF: 0.05, roofR: -0.85, deck: -1.6, tail: 0.76, wr: 0.35, vmax: 64, acc: 17, grip: 1.4 }),
   kessler: S({ id: 'kessler', name: 'Kessler One', L: 4.6, W: 2.05, H: 1.08, belt: 0.7, nose: 0.4, hood: 1.25, roofF: 0.35, roofR: -0.8, deck: -2, tail: 0.7, wr: 0.36, vmax: 76, acc: 21, grip: 1.45, wing: true }),
@@ -78,6 +82,13 @@ function model(s: Spec): Model {
 const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5 }), glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.75, envMapIntensity: 1.5 }), glowMat = new THREE.MeshBasicMaterial({ vertexColors: true }), offMat = new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.3 })
 const paints = new Map<number, THREE.MeshStandardMaterial>()
 const paintMat = (c: number) => { let m = paints.get(c); if (!m) paints.set(c, (m = new THREE.MeshStandardMaterial({ color: c, vertexColors: true, metalness: 0.5, roughness: 0.24, envMapIntensity: 1.35 }))); return m }
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xffb81c, vertexColors: true, metalness: 1, roughness: 0.16, envMapIntensity: 2.2, emissive: 0x5a3200, emissiveIntensity: 0.55 })
+/** Faded paint eaten by procedural rust, thickest near the sills. */
+const rusty = new Map<number, THREE.MeshStandardMaterial>()
+const rustMat = (c: number) => { let m = rusty.get(c); if (m) return m; m = new THREE.MeshStandardMaterial({ color: c, vertexColors: true, metalness: 0.15, roughness: 0.75 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vO;float rh(vec3 p){return fract(sin(dot(p,vec3(17.1,71.7,43.3)))*4375.5);}
+float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>', `#include <color_fragment>
+float r0=rn(vO*3.1)*.6+rn(vO*8.)*.28+rn(vO*21.)*.16;float ru=smoothstep(.52,.64,r0+.2*(1.-smoothstep(.2,.75,vO.y)));vec3 rc=mix(vec3(.2,.06,.02),vec3(.5,.19,.05),rn(vO*30.));diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.35*rn(vO*12.)),rc,ru);`) }; rusty.set(c, m); return m }
 let rotorGeo: THREE.BufferGeometry | null = null
 export type Mode = 'player' | 'traffic' | 'parked' | 'chase' | 'cop' | 'idle'
 let uid = 0
@@ -86,10 +97,10 @@ export class Vehicle {
   hp = 100; steer = 0; roll = 0; pitch = 0; spin = 0; lat = 0; slip = 0; f = 0; wheelRot = 0; siren = false; kick = 0; dead = false; keep = false
   // traffic path state
   i = 0; j = 0; dx = 0; dz = 1; turn: null | { p: number[]; t: number; len: number; dx: number; dz: number } = null; lane = 0; want = 11; reckless = false; wait = 0; driver = true; honked = 0
-  stuck = 0; rev = 0; life = 0; officer = false; scared = false; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; rpm = 0; mission = 0
+  stuck = 0; rev = 0; life = 0; officer = false; scared = false; own: unknown = null; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; rpm = 0; mission = 0
   constructor(type: string, public color: number) {
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
-    add(m.paint, paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
+    add(m.paint, type === 'oro' ? goldMat : ['civvy', 'ffiddy', 'soobie'].includes(type) ? rustMat(color) : paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
     if (type === 'police') for (const q of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: q < 0 ? new THREE.Color(5, 0.2, 0.2) : new THREE.Color(0.25, 0.6, 6) })); b.position.set(q * 0.3, this.s.H + 0.13, -0.35); this.body.add(b); this.bars.push(b) }
     if (type === 'heli') { if (!rotorGeo) { const g = new Geo(); for (let i = 0; i < 4; i++) g.add(new THREE.BoxGeometry(0.22, 0.03, 4.4), mat(0, 0, 0, i * Math.PI / 2).multiply(mat(0, 0, 2.2)), [0.06, 0.06, 0.07]); rotorGeo = g.geometry() } this.rotor = new THREE.Mesh(rotorGeo, trimMat); this.rotor.position.y = 2.95; this.tailRotor = new THREE.Mesh(rotorGeo, trimMat); this.tailRotor.scale.setScalar(0.19); this.tailRotor.rotation.z = Math.PI / 2; this.tailRotor.position.set(0.18, 2.2, -4.75); this.body.add(this.rotor, this.tailRotor) }
   }

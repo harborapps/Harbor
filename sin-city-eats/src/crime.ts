@@ -29,6 +29,7 @@ export class Crime {
   get price() { return Math.round((this.manhunt ? 120 : 40) * Math.max(1, Math.ceil(this.g.heat))) }
   /** An officer has you. Five seconds to pay, run or be taken down. */
   arrest(dt: number) {
+    if (this.g.golden) { this.arr = null; return }
     const g = this.g, m = g.me, v = g.car, los = (h: Human) => g.city.hash.los(h.x, h.z, m.x, m.z, m.y + 1.2); if (this.stand || g.fade > 0 || this.guarded) { this.arr = null; return }
     const A = this.arr; if (!A) {
       if (v) { if (!v.heli && v.speed < 2 && g.vs.some(c => c.mode === 'cop' && c.life < 900 && D(c, v) < 7.5)) this.arr = { t: 0, cop: null, x: v.x, z: v.z } }
