@@ -18,5 +18,7 @@
   }
   // 1,000 points for matching the target time, more for beating it, plus up to 200 for bringing the car home clean
   const points = (par, secs, dmg) => Math.round(1000 * Math.pow(par * 1.02 / secs, 1.5) + 200 * (1 - Math.min(100, Math.max(0, dmg)) / 100));
-  G.Rally = Object.assign(G.Rally || {}, { STAGES: [forest, pass], today, points });
+  // Times to beat, in milliseconds. Set by the developer as goals, not driven, and always labelled that way.
+  const TARGETS = { name: 'God', car: 'skarv', forest: 118610, pass: 121310, daily: 109910 };
+  G.Rally = Object.assign(G.Rally || {}, { STAGES: [forest, pass], today, points, TARGETS });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
