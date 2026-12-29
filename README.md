@@ -19,7 +19,7 @@ All apps live in `apps.js`. Put the icon in `icons/` and add an entry:
 
 Downwind, the hunting game, lives in this repo in `downwind/` (`spoor/` only forwards old links to it). Vanish has its own page in `vanish/`, and the Tip Jar is `tip.html` (edit its list to add payment methods).
 
-Dirt Exotic Racing, the rally game, lives in `dirt-exotic-racing/` (plain HTML and scripts, no build step). `loose-surface/` only forwards its old link.
+Dirt Exotic Racing, the rally game, lives in `dirt-exotic-racing/` (plain HTML and scripts, no build step). `loose-surface/` only forwards its old link. Its leaderboard (`scores.js`) uses a Convex database in the Macaly app "Dirt Exotic Racing leaderboard", which holds a copy of `track.js` and `stages.js` to check times: if a stage changes here, update that copy too.
 
 Sin City Eats, the Las Vegas delivery game, lives in `sin-city-eats/`. Its source is in `sin-city-eats/src/`; after changing it, run `npm install` and `npm run build` there to refresh `sin-city-eats/assets/` (don't commit `node_modules`).
 

@@ -32,7 +32,7 @@ dl{display:flex;flex-wrap:wrap;gap:4px 22px}dt{font-size:13px;color:var(--mute)}
 #map{width:100%;height:64px;display:block}#map path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #menu p{font-size:15px;color:#3b4245}
 .car{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;border-block:1px solid var(--line);padding:6px 0;text-align:center}.car h2{font-size:28px}.car button{font-size:30px;min-height:48px}
-.foot{display:flex;gap:10px}.foot button{flex:1}#cInfo{min-height:3.9em}
+.foot{display:flex;gap:10px}.foot button{flex:1;padding:0 6px}#cInfo{min-height:3.9em}
 .seg{display:flex;border:2px solid var(--ink)}.seg button{flex:1;padding:0 6px;font-size:17px;min-height:42px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}#padRow{display:none}.touch #padRow{display:grid;gap:6px}.touch .car{margin-top:-6px}#tiltMsg:empty{display:none}
 #load{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;font:700 18px/1.2 var(--head);padding:12px 16px;max-width:80vw}
 @media (max-aspect-ratio:1/1){#menu{top:auto;width:100%;max-height:74%;padding:14px 16px 12px;gap:8px}#menu>div:has(>#map) svg{display:none}#menu h1{font-size:38px}#map{height:46px}#load{top:20px;bottom:auto}#cInfo{min-height:3em}#menu p{font-size:14px}.car{padding:2px 0}}
@@ -48,7 +48,7 @@ dl{display:flex;flex-wrap:wrap;gap:4px 22px}dt{font-size:13px;color:var(--mute)}
   <p id="cInfo"></p>
   <div id="padRow"><div class="seg" role="group" aria-label="How to steer on this phone"><button type="button" data-pads="arrows">Buttons</button><button type="button" data-pads="tilt">Tilt phone</button><button type="button" data-pads="slide">Thumb slide</button></div><p id="tiltMsg" role="status"></p></div>
   <button id="go" class="main" type="button" disabled>Start stage</button>
-  <div class="foot"><button id="bOpts" class="sub" type="button">Controls and settings</button><button id="bFull" class="sub" type="button">Full screen</button></div>
+  <div class="foot"><button id="bScores" class="sub" type="button">Leaderboard</button><button id="bOpts" class="sub" type="button">Settings</button><button id="bFull" class="sub" type="button">Full screen</button></div>
 </main>
 <div id="load" role="status">Loading</div>
 
@@ -108,7 +108,29 @@ dl{display:flex;flex-wrap:wrap;gap:4px 22px}dt{font-size:13px;color:var(--mute)}
 kbd{font:700 15px/1 var(--head);background:#eceeee;padding:3px 7px}.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:15px}
 @media (max-height:480px){.sheet>div{padding:14px 18px;gap:8px}#end h2{font-size:44px}.main{min-height:46px}}
 </style>
-<div id="end" class="sheet" hidden role="dialog" aria-label="Result"><div><h2 id="eTitle"></h2><p id="eSub"></p><dl id="eRows"></dl><button id="again" class="main" type="button">Run it again</button><button id="toMenu" class="sub" type="button">Change stage or car</button></div></div>
+<div id="end" class="sheet" hidden role="dialog" aria-label="Result"><div><h2 id="eTitle"></h2><p id="eSub"></p><dl id="eRows"></dl><div id="eBoard" hidden></div><button id="again" class="main" type="button">Run it again</button><div class="two"><button id="eScores" class="sub" type="button">Leaderboard</button><button id="toMenu" class="sub" type="button">Change car or stage</button></div></div></div>
+<style>
+.note{font-size:14px;color:var(--mute)}.rank{font:700 22px/1.15 var(--head)}
+.nameform{display:grid;grid-template-columns:1fr auto;gap:8px}.nameform .note{grid-column:1/-1}.nameform .main{width:auto;min-height:48px;font-size:19px}
+.sheet input[type=text]{width:100%;min-height:48px;border:2px solid var(--ink);padding:0 12px;font:600 16px Saira,sans-serif;background:#fff;color:var(--ink);border-radius:0;-webkit-user-select:text;user-select:text}
+#board>div{width:min(620px,100%);height:100%;align-content:start}#bMain,#bVs{display:grid;gap:12px}.bh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#bTabs button{font-size:16px;line-height:1.05}#bWho{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}#bWho .nameform{flex:1}.as{font:700 24px/1.1 var(--head);overflow-wrap:anywhere}.link{text-decoration:underline;font-size:16px;padding:0 6px}
+#bMine{font:700 19px/1.2 var(--head)}#bMine:empty,#bMsg:empty{display:none}
+#bList{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}#bList li{border-bottom:1px solid var(--line)}#bList li.me{background:#ffe3df}#bList button{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:8px;width:100%;min-height:50px;padding:4px 8px;text-align:left;font-size:20px}#bList button:hover{background:#f1f2f2}.rk,.tm{font-variant-numeric:tabular-nums}.rk{color:var(--mute)}.nm{overflow-wrap:anywhere}#board small{display:block;font:400 13px/1.3 Saira,sans-serif;color:var(--mute)}
+#bTable{width:100%;border-collapse:collapse;font:700 20px/1.15 var(--head)}#bTable th,#bTable td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}#bTable th:first-child{font:400 14px/1.3 Saira,sans-serif;width:28%}#bTable .win{color:#b81f0f}
+</style>
+<div id="board" class="sheet" hidden role="dialog" aria-label="Leaderboard"><div>
+  <div class="bh"><h2>Leaderboard</h2><button id="bClose" class="sub" type="button">Close</button></div>
+  <div id="bMain">
+    <div id="bWho"></div>
+    <div id="bTabs" class="seg" role="group" aria-label="Which board"></div>
+    <p id="bNote" class="note"></p><p id="bMine"></p>
+    <ol id="bList"></ol><button id="bMore" class="sub" type="button" hidden>Show more</button>
+    <form id="bFind" class="nameform"><input id="bName" class="wide" type="text" maxlength="16" autocomplete="off" placeholder="Find a player to compare" aria-label="Find a player to compare"><button class="sub" type="submit">Compare</button></form>
+  </div>
+  <div id="bVs" hidden><table id="bTable"></table><button id="bBack" class="sub" type="button">Back to the board</button></div>
+  <p id="bMsg" class="note" role="status"></p>
+</div></div>
 <div id="pause" class="sheet" hidden role="dialog" aria-label="Paused"><div><h2>Paused</h2><button id="resume" class="main" type="button">Carry on</button><div class="two"><button id="retry" class="sub" type="button">Restart stage</button><button id="quit" class="sub" type="button">Leave stage</button></div></div></div>
 <div id="opts" class="sheet" hidden role="dialog" aria-label="Controls and settings"><div>
   <h2>Controls</h2>
@@ -134,6 +156,7 @@ kbd{font:700 15px/1 var(--head);background:#eceeee;padding:3px 7px}.keys{display
 <script src="physics.js"></script>
 <script src="world.js"></script>
 <script src="audio.js"></script>
+<script src="scores.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

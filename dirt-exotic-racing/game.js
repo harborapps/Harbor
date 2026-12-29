@@ -80,7 +80,9 @@
     if (O.voice) audio.say(dnf ? 'We are out.' : pb ? 'Finish. That is our best yet.' : 'And finish.', true);
     $('eTitle').textContent = dnf ? 'Car retired' : fmt(total);
     $('eSub').textContent = dnf ? `The ${spec().name} gave up ${((T.finish - car.loc.s) / 1000).toFixed(1)} km from the finish.` : medal ? `${medal} time${pb ? ' and a new best' : ''} on ${T.cfg.name}.` : pb ? `A new best on ${T.cfg.name}.` : `${signed(total - old.t)} s to your best on ${T.cfg.name}.`;
-    const rows = dnf ? [] : [['Driving', fmt(clock)], ['Penalties', pen ? '+' + pen + ' s' : 'None'], ['Car damage', Math.round(car.dmg.total) + '%']];
+    const dm = Math.min(99, Math.round(car.dmg.total)), score = dnf ? 0 : R.points(T.par, total, dm);
+    R.scores.finished(dnf ? null : { stage: bkey(T.cfg), ms: Math.round(total * 1000), car: spec().id, dmg: dm });
+    const rows = dnf ? [] : [['Score', score.toLocaleString('en-US')], ['Driving', fmt(clock)], ['Penalties', pen ? '+' + pen + ' s' : 'None'], ['Car damage', Math.round(car.dmg.total) + '%']];
     rows.push(['Gold', fmt(tg[0])], ['Silver', fmt(tg[1])], ['Bronze', fmt(tg[2])]); if (old) rows.push(['Previous best', fmt(old.t)]);
     $('eRows').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
     setTimeout(() => { if (mode === 'done') { $('end').hidden = false; $('hud').hidden = true; $('again').focus({ preventScroll: true }); } }, dnf ? 900 : 1700);
@@ -321,6 +323,11 @@
   document.querySelectorAll('[data-o]').forEach(e => e.addEventListener('change', () => { const k = e.dataset.o; O[k] = e.checked; if (k === 'mute') audio.mute(O.mute); store(); drawMenu(); }));
   $('bFull').onclick = () => { const d = document.documentElement; try { const p = document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen && d.requestFullscreen(); if (p && p.then) p.then(() => { if (document.fullscreenElement && coarse && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(() => { }); } catch (e) { } };
   audio.mute(O.mute); size();
+  R.scores.init({
+    fmt: t => { const c = Math.round(t * 100), m = Math.floor(c / 6000), q = c - m * 6000; return m + ':' + String(Math.floor(q / 100)).padStart(2, '0') + '.' + String(q % 100).padStart(2, '0'); },
+    stages: () => stages.map(s => ({ key: bkey(s), name: s.name })), current: () => bkey(T.cfg), label: k => (stages.find(s => bkey(s) === k) || { name: 'this stage' }).name,
+    bests: () => stages.map(bkey).filter(k => save.best[k]).map(k => { const b = save.best[k]; return { stage: k, ms: Math.round(b.t * 1000), car: b.car, dmg: Math.min(99, b.dmg || 0) }; })
+  });
   // after the permission reload, pick the sensor straight back up
   if (O.pads === 'tilt') tilt.listen();
 

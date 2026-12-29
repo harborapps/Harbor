@@ -101,7 +101,7 @@ const APPS = [
     web: "downwind/" },
 
   { id: "dirtexotic", name: "Dirt Exotic Racing", icon: "icons/dirt-exotic-racing.svg", section: "games", back: "games.html",
-    desc: "Race lifted supercars down gravel and snow. Tilt to steer.",
+    desc: "Race lifted supercars on gravel and snow, with a shared leaderboard.",
     web: "dirt-exotic-racing/" },
 
   { id: "sincityeats", name: "Sin City Eats", icon: "icons/sin-city-eats.svg", section: "games", back: "games.html",

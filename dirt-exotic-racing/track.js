@@ -146,6 +146,13 @@
     return T;
   }
 
+  // Road length and par time without building any scenery. The leaderboard server uses this to check times.
+  function parOnly(cfg) {
+    let L = null; for (let a = 0; a < 200 && !L; a++) L = layout(cfg, cfg.seed + a * 7919);
+    if (!L) return null;
+    L.cfg = cfg; L.start = 16; L.finish = (L.n - 22) * DS; return parTime(L);
+  }
+
   function terrain(T) {
     const { X, Z, Y, n, cfg, hw, seed } = T;
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -319,5 +326,5 @@
     return t;
   }
 
-  G.Rally = Object.assign(G.Rally || {}, { rng, noise, fbm, clamp, smooth, buildTrack, locate, ground, grid, speedProfile, DS, CELL, TILE, VERGE1, VERGE2, WORD });
+  G.Rally = Object.assign(G.Rally || {}, { rng, noise, fbm, clamp, smooth, buildTrack, parOnly, locate, ground, grid, speedProfile, DS, CELL, TILE, VERGE1, VERGE2, WORD });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

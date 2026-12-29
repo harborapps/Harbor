@@ -16,5 +16,7 @@
     const snow = key % 2 === 0, base = snow ? pass : forest;
     return Object.assign({}, base, { id: 'daily', key, name: "Today's road", where: snow ? 'Snow, moonlit. New at midnight' : 'Gravel, afternoon. New at midnight', seed: (key * 31) % 1000003, length: 2600, switchbacks: snow ? [[.35, .6]] : null, jumps: snow ? 2 : 3 });
   }
-  G.Rally = Object.assign(G.Rally || {}, { STAGES: [forest, pass], today });
+  // 1,000 points for matching the target time, more for beating it, plus up to 200 for bringing the car home clean
+  const points = (par, secs, dmg) => Math.round(1000 * Math.pow(par * 1.02 / secs, 1.5) + 200 * (1 - Math.min(100, Math.max(0, dmg)) / 100));
+  G.Rally = Object.assign(G.Rally || {}, { STAGES: [forest, pass], today, points });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
