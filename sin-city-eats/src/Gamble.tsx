@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { Blackjack, FACE, Poker, SUIT, SYMS, cluckSpin, goldSpin, spin, total, type Card } from './cards'
 import { PetShop } from './PetShop'
 import { CarLot, Dancer } from './ShopPanels'
+import { Haggle } from './Haggle'
 import { RouletteTable } from './Roulette'
 import type { Spot } from './casino'
 import type { Game } from './game'
@@ -12,7 +13,7 @@ export function Gamble({ game, spot, cash, onClose }: { game: Game; spot: Spot; 
   return (
     <div className="sce-gam"><div className="sce-felt" data-k={spot.k}>
       <div className="sce-row"><b className="sce-gname">{spot.name}</b><span className="sce-gcash">${cash.toLocaleString()}</span></div>
-      {spot.k === 'roulette' ? <RouletteTable game={game} spot={spot} cash={cash} /> : spot.k === 'car' ? <CarLot game={game} spot={spot} cash={cash} /> : spot.k === 'dancer' ? <Dancer game={game} spot={spot} cash={cash} onClose={onClose} /> : spot.k === 'pets' ? <PetShop game={game} cash={cash} /> : spot.k === 'slot' ? <Slot game={game} spot={spot} cash={cash} pay={pay} /> : spot.k === 'blackjack' ? <BJ cash={cash} pay={pay} /> : <Pk unit={spot.price} cash={cash} pay={pay} />}
+      {spot.k === 'haggle' ? <Haggle game={game} /> : spot.k === 'roulette' ? <RouletteTable game={game} spot={spot} cash={cash} /> : spot.k === 'car' ? <CarLot game={game} spot={spot} cash={cash} /> : spot.k === 'dancer' ? <Dancer game={game} spot={spot} cash={cash} onClose={onClose} /> : spot.k === 'pets' ? <PetShop game={game} cash={cash} /> : spot.k === 'slot' ? <Slot game={game} spot={spot} cash={cash} pay={pay} /> : spot.k === 'blackjack' ? <BJ cash={cash} pay={pay} /> : <Pk unit={spot.price} cash={cash} pay={pay} />}
       <button className="sce-alt sce-leave" onClick={onClose}>{spot.k === 'pets' ? 'Leave the store' : 'Walk away'}</button>
     </div></div>
   )

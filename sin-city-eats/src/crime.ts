@@ -79,6 +79,7 @@ export class Crime {
     if (this.arr) { this.bribe5(); return true }
     if (s?.phase === 'cop' && s.cop) { this.payoff(); return true }
     if (!s && this.loot.length && this.pawnNear()) { this.sell(); return true }
+    if (!s && g.save.gem && !g.panel && this.pawnNear()) { if (g.heat) { g.toast('“Not with sirens outside.” Lose the police first.', 3); return true } const p = this.pawnNear()!; g.openPanel({ k: 'haggle', x: p.x, z: p.z, r: 3, name: 'Pawn shop', price: 0 }); return true }
     return false
   }
   private sell() {
@@ -96,7 +97,7 @@ export class Crime {
     this.cd = 0.27; this.mag--; if (this.mag <= 0) { this.reload = 1.4; this.mag = 10 } m.h = g.yaw; m.aim = 0.7
     // aim at the police, brawler or thief closest to the middle of the screen
     let best = 0.3, hit: Human | Vehicle | null = null; const look = (o: Human | Vehicle, wide: number) => { const d = D(o, m); if (d > 48 || d < 0.3 || Math.abs(o.y - m.y) > 12) return; const a = Math.abs(wrap(Math.atan2(o.x - m.x, o.z - m.z) - g.yaw)); const lim = Math.max(best, d < 7 ? 0.6 : 0); if (a < Math.min(lim, wide + 1.2 / d) && g.city.hash.los(m.x, m.z, o.x, o.z, m.y + 1.4)) { best = a; hit = o } }
-    for (const h of g.hs) if (!h.down && (h.st === 'cop' || h.st === 'bigcop' || h.st === 'brawl' || h === g.thief)) look(h, 0.24)
+    for (const h of g.hs) if (!h.down && (h.st === 'cop' || h.st === 'bigcop' || h.st === 'brawl' || h.st === 'mugger' || h === g.thief)) look(h, 0.24)
     if (!hit) for (const v of g.vs) if (v.s.id === 'police' && v.driver && v.hp > 0) look(v, 0.26)
     const t = hit as Human | Vehicle | null, a = t ? Math.atan2(t.x - m.x, t.z - m.z) : g.yaw, L = t ? D(t, m) : 30; m.h = a
     const sx = Math.sin(a), cz = Math.cos(a), mx = m.x + sx * 0.7 + cz * -0.18, mz = m.z + cz * 0.7 + sx * 0.18; g.e.puff(mx, m.y + 1.4, mz, { n: 3, v: 0.4, up: 0.3, l: 0.07, s: 0.3, c: 0xffc060, k: 4 }); for (let i = 1; i < 7; i++) g.e.puff(m.x + sx * L * i / 7, m.y + 1.35, m.z + cz * L * i / 7, { v: 0, up: 0, l: 0.08, s: 0.13, c: 0xffe0a0, k: 3 })
@@ -133,12 +134,12 @@ export class Crime {
   hud() {
     this.g.txt('tig', this.g.heat && this.g.pets.tigers ? (this.swarm ? 'Tiger outnumbered!' : `Tiger on guard · police ${Math.min(20, this.near)}/20`) : '')
     const g = this.g, E = g.el, k = g.save.karma, L = this.loot; g.txt('karT', `Karma ${k > 0 ? '+' : ''}${k}`); E.karF.style.left = k < 0 ? 50 + k / 2 + '%' : '50%'; E.karF.style.width = Math.abs(k) / 2 + '%'; E.karF.dataset.bad = k < 0 ? '1' : ''
-    if (L.length) { const old = Math.max(...L.map(l => l.age)), r = Math.max(0, HOT - old); g.txt('loot', `${L.length} stolen · $${this.worth} · ${r > 0 ? `${Math.floor(r / 60)}:${String(Math.floor(r % 60)).padStart(2, '0')}` : 'HOT'}`); E.loot.dataset.hot = r < 120 ? '1' : '' } else g.txt('loot', '')
+    if (L.length) { const old = Math.max(...L.map(l => l.age)), r = Math.max(0, HOT - old); g.txt('loot', `${L.length} stolen · $${this.worth} · ${r > 0 ? `${Math.floor(r / 60)}:${String(Math.floor(r % 60)).padStart(2, '0')}` : 'HOT'}`); E.loot.dataset.hot = r < 120 ? '1' : '' } else { g.txt('loot', g.save.gem ? 'Fancy necklace · find a pawn shop' : ''); E.loot.dataset.hot = '' }
   }
   prompt(t: boolean) {
     if (this.arr) return `${t ? '' : 'E  '}Bribe the ${this.arr.cop?.taser ? 'taser cop' : 'cop'}, $${this.price} (${Math.max(0, Math.ceil(5 - this.arr.t))})`
     const s = this.stand; if (s?.phase === 'cop') return `${t ? '' : 'E  '}Pay off the officer, $${this.bribe}`; if (s?.phase === 'call') return `Police in ${Math.max(0, Math.ceil(WAIT - s.t))}. Wait or run?`; if (s) return ''
-    if (this.loot.length && this.pawnNear()) return `${t ? '' : 'E  '}Pawn the jewelry, $${this.worth}`; if (this.target) return 'Hand it over...'
+    if (this.loot.length && this.pawnNear()) return `${t ? '' : 'E  '}Pawn the jewelry, $${this.worth}`; if (this.g.save.gem && this.pawnNear()) return `${t ? '' : 'E  '}Sell the fancy necklace`; if (this.target) return 'Hand it over...'
     const h = this.mark(); if (!h) return ''; return `${t ? '' : 'G  '}Rob ${h.ex ? `${h.who} (your $${h.ex.toLocaleString()})` : h.neck && h.ring ? '(necklace and ring)' : h.neck ? '(necklace)' : h.ring ? '(ring)' : '(cash)'}`
   }
 }

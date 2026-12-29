@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { Geo, damp, lerp, mat, pick, type RGB } from './util'
-export type HState = 'walk' | 'drunk' | 'flee' | 'down' | 'thief' | 'brawl' | 'cop' | 'angry' | 'player' | 'stand' | 'robbed' | 'bigcop' | 'partner' | 'morty' | 'dance'
+export type HState = 'walk' | 'drunk' | 'flee' | 'down' | 'thief' | 'brawl' | 'cop' | 'angry' | 'player' | 'stand' | 'robbed' | 'bigcop' | 'partner' | 'morty' | 'dance' | 'mugger'
 const C = (h: number): RGB => { const c = new THREE.Color(h); return [c.r, c.g, c.b] }
 const SKIN = [0xf0c8a0, 0xd9a577, 0xa86f45, 0x7a4a2c, 0x54331f].map(C), HAIR = [0x17120f, 0x3a2416, 0x7a5228, 0xb98a4a, 0x555555, 0xa8321e].map(C)
 const SHIRT = [0xd23b3b, 0x2f6fc2, 0xe8e4d8, 0x1d1d22, 0xe0a52e, 0x3c9a5f, 0xc05a9a, 0x55d0d0, 0x6a4a9a, 0xe8794a].map(C), PANT = [0x26324a, 0x1a1a1e, 0x6a5a45, 0x8a8a8a, 0x3a2e2a, 0xb0a080].map(C)
