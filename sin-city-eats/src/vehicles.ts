@@ -12,12 +12,17 @@ export const SPECS: Record<string, Spec> = {
   suv: S({ id: 'suv', name: 'Soccer Dad SUV', L: 4.9, W: 1.98, H: 1.82, belt: 1.12, nose: 0.98, tail: 1.1, roofR: -2, deck: -2.3, wr: 0.4, vmax: 32, acc: 7, grip: 0.85, mass: 1.5, base: 2.9 }),
   pickup: S({ id: 'pickup', name: 'Desert Pickup', L: 5.5, W: 2, H: 1.86, belt: 1.12, nose: 1, hood: 1.35, roofF: 0.75, roofR: -0.45, deck: -0.65, tail: 1.1, wr: 0.42, base: 3.4, vmax: 33, acc: 8, grip: 0.8, mass: 1.6, bed: true }),
   super: S({ id: 'super', name: 'Venganza GT', L: 4.5, W: 2.02, H: 1.13, belt: 0.74, nose: 0.42, hood: 1.15, roofF: 0.1, roofR: -0.75, deck: -1.7, tail: 0.82, wr: 0.35, vmax: 62, acc: 17, grip: 1.35, mass: 0.95, wing: true }),
+  strega: S({ id: 'strega', name: 'Strega SV', L: 4.7, W: 2.06, H: 1.1, belt: 0.78, nose: 0.35, hood: 0.85, roofF: 0.3, roofR: -0.5, deck: -1.8, tail: 0.92, wr: 0.36, vmax: 66, acc: 18, grip: 1.3, wing: true }),
+  corsaro: S({ id: 'corsaro', name: 'Corsaro 12C', L: 4.55, W: 1.98, H: 1.15, belt: 0.72, nose: 0.46, hood: 1.0, roofF: 0.05, roofR: -0.85, deck: -1.6, tail: 0.76, wr: 0.35, vmax: 64, acc: 17, grip: 1.4 }),
+  kessler: S({ id: 'kessler', name: 'Kessler One', L: 4.6, W: 2.05, H: 1.08, belt: 0.7, nose: 0.4, hood: 1.25, roofF: 0.35, roofR: -0.8, deck: -2, tail: 0.7, wr: 0.36, vmax: 76, acc: 21, grip: 1.45, wing: true }),
+  monarch: S({ id: 'monarch', name: 'Monarch GT', L: 4.85, W: 1.98, H: 1.24, belt: 0.82, nose: 0.6, hood: 0.35, roofF: -0.4, roofR: -1.25, deck: -1.95, tail: 0.84, wr: 0.37, base: 2.85, vmax: 60, acc: 15, grip: 1.2 }),
   muscle: S({ id: 'muscle', name: 'Bad Decision 427', L: 4.8, W: 1.92, H: 1.32, belt: 0.86, nose: 0.72, hood: 0.7, roofF: -0.05, roofR: -1.1, deck: -1.7, tail: 0.88, wr: 0.35, vmax: 48, acc: 13, grip: 0.92, mass: 1.15 }),
   limo: S({ id: 'limo', name: 'Prom Limo', L: 8.6, W: 1.95, H: 1.46, hood: 2.8, roofF: 2.1, roofR: -2.9, deck: -3.6, base: 6.2, vmax: 32, acc: 6, grip: 0.8, mass: 1.9 }),
   police: S({ id: 'police', name: 'Definitely Not Yours', L: 4.95, W: 1.92, H: 1.48, vmax: 46, acc: 12, grip: 1.15, mass: 1.3 }),
   scooter: S({ id: 'scooter', name: 'Tip Jar Scooter', L: 1.9, W: 0.7, H: 1.1, wr: 0.27, base: 1.3, vmax: 27, acc: 9, grip: 1.3, mass: 0.25, kind: 'moto', seat: 0.78 }),
   heli: S({ id: 'heli', name: 'Heli-Tours Chopper', L: 6, W: 2.4, H: 2.8, vmax: 48, acc: 14, mass: 2, kind: 'heli' }),
 }
+export const SUPERS = ['super', 'strega', 'corsaro', 'kessler', 'monarch'], HOTPAINT = [0xff5a00, 0xe8c500, 0xc00f1c, 0x17a35a, 0x5a1bb0, 0xf0f0f0, 0x0f7fd8, 0x18191c]
 export const PAINTS = [0xb8bcc4, 0x15161a, 0xe9e9e6, 0x7a0f16, 0x12305e, 0x2f4a3a, 0x6a6f78, 0xa4602a, 0x3d2350]
 interface Model { paint: THREE.BufferGeometry; trim: THREE.BufferGeometry; glass: THREE.BufferGeometry; glow: THREE.BufferGeometry; wheels: [number, number][] }
 const cache = new Map<string, Model>()
@@ -82,7 +87,7 @@ export class Vehicle {
   // traffic path state
   i = 0; j = 0; dx = 0; dz = 1; turn: null | { p: number[]; t: number; len: number; dx: number; dz: number } = null; lane = 0; want = 11; reckless = false; wait = 0; driver = true; honked = 0
   stuck = 0; rev = 0; life = 0; officer = false; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; rpm = 0; mission = 0
-  constructor(type: string, color: number) {
+  constructor(type: string, public color: number) {
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
     add(m.paint, paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
     if (type === 'police') for (const q of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: q < 0 ? new THREE.Color(5, 0.2, 0.2) : new THREE.Color(0.25, 0.6, 6) })); b.position.set(q * 0.3, this.s.H + 0.13, -0.35); this.body.add(b); this.bars.push(b) }

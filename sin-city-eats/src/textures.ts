@@ -82,7 +82,9 @@ export class Atlas {
   constructor(public cols: number, public rows: number, public w: number, public h: number) { const [c, g] = canvas(cols * w, rows * h); this.c = c; this.g = g; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); this.t = tex(c, true, false) }
   slot() { const n = this.i++ % (this.cols * this.rows), x = (n % this.cols) * this.w, y = Math.floor(n / this.cols) * this.h; const W = this.c.width, H = this.c.height; return { x, y, uv: [(x + 2) / W, 1 - (y + this.h - 2) / H, (x + this.w - 2) / W, 1 - (y + 2) / H] } }
   fit(s: string, max: number, size: number, font: string) { const g = this.g; do { g.font = `${size}px ${font}`; size -= 2 } while (g.measureText(s).width > max && size > 8) }
+  private memo = new Map<string, number[]>()
   neon(text: string, col: string, sub = '') {
+    const key = text + col + sub, old = this.memo.get(key); if (old) return old
     const s = this.slot(), g = this.g, { w, h } = this
     g.save(); g.beginPath(); g.rect(s.x, s.y, w, h); g.clip()
     g.fillStyle = '#0b0710'; g.fillRect(s.x, s.y, w, h)
@@ -90,7 +92,7 @@ export class Atlas {
     g.textAlign = 'center'; g.textBaseline = 'middle'; const cy = s.y + h * (sub ? 0.41 : 0.53)
     this.fit(text, w * 0.86, h * (sub ? 0.38 : 0.5), 'Bungee, Impact, sans-serif'); g.fillStyle = col; g.fillText(text, s.x + w / 2, cy); g.shadowBlur = 0; g.globalAlpha = 0.75; g.fillStyle = '#fff'; g.fillText(text, s.x + w / 2, cy); g.globalAlpha = 0.45; g.fillStyle = col; g.fillText(text, s.x + w / 2, cy); g.globalAlpha = 1
     if (sub) { this.fit(sub, w * 0.82, h * 0.16, '"Barlow Condensed", Arial Narrow, sans-serif'); g.fillStyle = '#fff'; g.fillText(sub, s.x + w / 2, s.y + h * 0.74) }
-    g.restore(); this.t.needsUpdate = true; return s.uv
+    g.restore(); this.t.needsUpdate = true; this.memo.set(key, s.uv); return s.uv
   }
   ad(a: string, b: string, col: string) {
     const s = this.slot(), g = this.g, { w, h } = this, q = g.createLinearGradient(s.x, s.y, s.x + w, s.y + h)

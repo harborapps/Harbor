@@ -4,18 +4,23 @@ import '@fontsource/barlow-condensed/500.css'
 import '@fontsource/barlow-condensed/600.css'
 import './game.css'
 import { MAPS, UPGRADES } from './data'
+import type { Spot } from './casino'
+import { Gamble } from './Gamble'
 import type { Game, Save } from './game'
+import { SLOTS, erase, readAll, restore, write, type SaveFile, type SlotId } from './saves'
 
 type Phase = 'loading' | 'menu' | 'play' | 'pause'
 export function SinCityEats() {
   const root = useRef<HTMLDivElement>(null), game = useRef<Game | null>(null)
   const [phase, setPhase] = useState<Phase>('loading'), [map, setMap] = useState('strip'), [err, setErr] = useState(''), [muted, setMuted] = useState(false)
-  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [] }), [shop, setShop] = useState(false)
+  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '', gold: { left: 0, gap: 3 } }), [view, setView] = useState<'main' | 'gear' | 'saves' | 'who'>('main'), [spot, setSpot] = useState<Spot | null>(null)
+  const [slots, setSlots] = useState<Record<SlotId, SaveFile | null>>({ auto: null, 1: null, 2: null, 3: null }), [note, setNote] = useState(''), [sure, setSure] = useState(false)
+  useEffect(() => { if (phase === 'menu' || phase === 'pause') { setSlots(readAll()); setNote(''); setSure(false) } if (phase === 'play') setView('main') }, [phase, view])
   useEffect(() => {
     let dead = false
     import('./game').then(({ Game }) => {
       if (dead || !root.current) return
-      try { const g = new Game(root.current, { state: setPhase, save: s => setSave({ ...s }) }); game.current = g; setSave(g.save); if (location.search.includes('debug')) (window as any).__sce = g; return g.load('strip') } catch (e) { console.error(e); setErr('This browser could not start 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.') }
+      try { const g = new Game(root.current, { state: setPhase, save: s => setSave({ ...s }), panel: setSpot }); game.current = g; setSave(g.save); if (location.search.includes('debug')) (window as any).__sce = g; return g.load('strip') } catch (e) { console.error(e); setErr('This browser could not start 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.') }
     }).catch(e => { console.error(e); setErr('The game failed to load. Check your connection and refresh.') })
     return () => { dead = true; game.current?.dispose(); game.current = null }
   }, [])
@@ -28,12 +33,18 @@ export function SinCityEats() {
       ) })}
     </div>
   )
-  const Keys = <><p className="sce-keys sce-tk">Left stick moves and steers. Drag anywhere else to look around. Push the stick all the way to sprint. <b>Take</b> steals the nearest ride, <b>Rob</b> takes cash and jewelry. Purple dots are pawn shops. Tap the round map to see the whole city.</p><p className="sce-keys sce-kk"><b>WASD</b> move and drive · <b>Mouse</b> look · <b>Shift</b> sprint · <b>E</b> steal, get in or out · <b>F</b> or click to punch · <b>G</b> rob · <b>X</b> or right-click to shoot · <b>Space</b> jump or handbrake · <b>H</b> horn · <b>R</b> radio · <b>M</b> map · <b>Y / N</b> take or skip an order · Helicopter: <b>Space</b> up, <b>Shift</b> down</p></>
+  const load = (f: SaveFile) => { setMap(f.map); setView('main'); void restore(game.current!, f) }
+  const start = () => { if (!save.gender) setView('who'); else game.current?.play() }
+  const Who = <div className="sce-acts" role="group" aria-label="Play as">{([['m', 'Play as a man'], ['f', 'Play as a woman']] as const).map(([g, t]) => <button key={g} className="sce-alt" aria-pressed={save.gender === g} onClick={() => { game.current?.setGender(g); if (view === 'who') { setView('main'); game.current?.play() } }}>{t}</button>)}</div>
+  const when = (f: SaveFile) => new Date(f.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  const Saves = <div className="sce-slots">{SLOTS.map(s => { const f = slots[s]; return <div key={s} className="sce-slot"><div><b>{s === 'auto' ? 'Autosave' : `Slot ${s}`}</b><span>{f ? `${MAPS.find(m => m.id === f.map)?.name} · $${f.save.cash.toLocaleString()} · ${f.save.done} delivered${f.partner ? ` · with ${f.partner.who}` : ''} · ${when(f)}` : 'Empty'}</span></div><div className="sce-acts">
+    {phase === 'pause' && s !== 'auto' && <button className="sce-alt" onClick={() => { const ok = write(game.current!, s); setNote(ok ? `Saved to slot ${s}.` : 'This browser is blocking saves (private mode?).'); setSlots(readAll()) }}>Save here</button>}{f && <button className="sce-alt" onClick={() => load(f)}>Load</button>}{f && s !== 'auto' && <button className="sce-alt" onClick={() => { erase(s); setSlots(readAll()) }}>Delete</button>}</div></div> })}<p className="sce-keys" aria-live="polite">{note || 'Saves live in this browser on this device. The game also autosaves every 15 seconds.'}</p></div>
+  const Keys = <><p className="sce-keys sce-tk">Left stick moves and steers. Drag anywhere else to look around. Push the stick all the way to sprint. <b>Take</b> steals the nearest ride, <b>Rob</b> takes cash and jewelry. <b>Chat</b> asks someone out. Purple squares are pawn shops, gold dots are casinos. Tap the round map to see the whole city.</p><p className="sce-keys sce-kk"><b>WASD</b> move and drive · <b>Mouse</b> look · <b>Shift</b> sprint · <b>E</b> steal, get in or out · <b>F</b> or click to punch · <b>G</b> rob · <b>T</b> chat someone up · <b>X</b> or right-click to shoot · <b>Space</b> jump or handbrake · <b>H</b> horn · <b>R</b> radio · <b>M</b> map · <b>Y / N</b> take or skip an order · Helicopter: <b>Space</b> up, <b>Shift</b> down</p></>
   return (
     <main ref={root} className="sce">
       <div data-h="view" className="sce-view" />
       <div className="sce-vig" /><div data-h="hurt" className="sce-hurt" />
-      <div className="sce-hud" hidden={!hud}>
+      <div className="sce-hud" hidden={!hud || phase === 'pause'}>
         <div data-h="bubs" />
         <section data-h="order" className="sce-order" aria-live="polite">
           <div className="sce-row"><span data-h="oHead" className="sce-head" /><span data-h="time" className="sce-time" /></div>
@@ -59,20 +70,21 @@ export function SinCityEats() {
         <div data-h="big" className="sce-big"><canvas data-h="bigC" /></div>
         <div data-h="cut" className="sce-cut"><b data-h="cutT" /></div>
       </div>
+      {spot && phase === 'play' && game.current && <Gamble key={spot.name + spot.x + spot.z} game={game.current} spot={spot} cash={save.cash} onClose={() => game.current?.closePanel()} />}
       {(phase === 'menu' || phase === 'loading') && (
         <div className="sce-menu">
-          {shop ? <div><h2 className="sce-h2">Gear up</h2><p className="sce-lede">You have ${save.cash.toLocaleString()}. None of it is taxed.</p>{Shop}<div className="sce-acts"><button className="sce-alt" onClick={() => setShop(false)}>Back</button></div></div> : <>
+          {view === 'saves' ? <div><h2 className="sce-h2">Saved games</h2>{Saves}<div className="sce-acts"><button className="sce-alt" onClick={() => setView('main')}>Back</button><button className="sce-alt" onClick={() => { if (!sure) setSure(true); else { setSure(false); setView('main'); void game.current?.startOver() } }}>{sure ? 'Tap again to erase your money and progress' : 'Start over from zero'}</button></div></div> : view === 'who' ? <div><h2 className="sce-h2">Who are you?</h2><p className="sce-lede">You can change this any time from the pause menu.</p>{Who}</div> : view === 'gear' ? <div><h2 className="sce-h2">Gear up</h2><p className="sce-lede">You have ${save.cash.toLocaleString()}. None of it is taxed.</p>{Shop}<div className="sce-acts"><button className="sce-alt" onClick={() => setView('main')}>Back</button></div></div> : <>
             <div><h1 className="sce-title">Sin City <span>Eats</span></h1><p className="sce-lede">{err || 'Deliver the food hot. Steal whatever gets you there. Do not let anybody touch the bag.'}</p></div>
             <div>
               <div className="sce-maps">{MAPS.map(m => <button key={m.id} className="sce-map" aria-pressed={map === m.id} disabled={phase === 'loading'} onClick={() => choose(m.id)}><b>{m.name}</b><span>{m.blurb}</span></button>)}</div>
-              <div className="sce-acts"><button className="sce-go" disabled={phase === 'loading'} onClick={() => game.current?.play()}>{phase === 'loading' ? (err ? 'Unavailable' : 'Building Vegas...') : 'Start shift'}</button><button className="sce-alt" onClick={() => setShop(true)}>Gear, ${save.cash.toLocaleString()}</button></div>
+              <div className="sce-acts"><button className="sce-go" disabled={phase === 'loading'} onClick={start}>{phase === 'loading' ? (err ? 'Unavailable' : 'Building Vegas...') : 'Start shift'}</button>{slots.auto && phase === 'menu' && <button className="sce-go" onClick={() => load(slots.auto!)}>Continue</button>}<button className="sce-alt" onClick={() => setView('saves')}>Saved games</button><button className="sce-alt" onClick={() => setView('gear')}>Gear, ${save.cash.toLocaleString()}</button></div>
               {Keys}
             </div></>}
         </div>
       )}
       {phase === 'pause' && (
-        <div className="sce-menu"><div><h2 className="sce-h2">On break</h2><p className="sce-lede">{save.done} delivered{save.done > 0 ? `, ${(save.stars / save.done).toFixed(1)} star average, best single payout $${save.best}` : ''}. ${save.cash.toLocaleString()} in the bank. Karma {save.karma > 0 ? '+' : ''}{save.karma}: deliver hot and on time to raise it. Good karma means better tips.</p>{Shop}</div>
-          <div><div className="sce-acts"><button className="sce-go" onClick={() => game.current?.play()}>Back to work</button><button className="sce-alt" onClick={() => { const m = !muted; setMuted(m); game.current?.snd.mute(m) }}>{muted ? 'Sound off' : 'Sound on'}</button><button className="sce-alt" onClick={() => { void game.current?.load(map) }}>Change map</button></div>{Keys}</div></div>
+        <div className="sce-menu"><div><h2 className="sce-h2">On break</h2><p className="sce-lede">{save.done} delivered{save.done > 0 ? `, ${(save.stars / save.done).toFixed(1)} star average, best single payout $${save.best}` : ''}. ${save.cash.toLocaleString()} in the bank. Karma {save.karma > 0 ? '+' : ''}{save.karma}: deliver hot and on time to raise it. Good karma means better tips.</p>{view === 'saves' ? Saves : <>{Shop}{Who}</>}</div>
+          <div><div className="sce-acts"><button className="sce-go" onClick={() => game.current?.play()}>Back to work</button><button className="sce-alt" onClick={() => setView(view === 'saves' ? 'main' : 'saves')}>{view === 'saves' ? 'Gear and settings' : 'Save or load'}</button>{game.current?.partner && <button className="sce-alt" onClick={() => { game.current?.breakUp(); game.current?.play() }}>Break up with {game.current.partner.who}</button>}<button className="sce-alt" onClick={() => { const m = !muted; setMuted(m); game.current?.snd.mute(m) }}>{muted ? 'Sound off' : 'Sound on'}</button><button className="sce-alt" onClick={() => { void game.current?.load(map) }}>Change map</button></div>{Keys}</div></div>
       )}
     </main>
   )
