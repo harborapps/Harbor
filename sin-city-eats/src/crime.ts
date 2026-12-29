@@ -17,10 +17,19 @@ export class Crime {
   stand: { phase: 'call' | 'cop' | 'leap' | 'pin' | 'zap'; t: number; cop: Human | null; x: number; z: number; sx: number; sz: number; fine?: number } | null = null
   arr: { t: number; cop: Human | null; x: number; z: number } | null = null
   constructor(public g: Game) {}
+  swarm = false; near = 0; wary = 0
+  /** Police within sight: two to a patrol car (one once the partner has stepped out) plus everyone on foot. */
+  count() { const g = this.g, p = { x: g.px, z: g.pz }; let n = 0; for (const v of g.vs) if (v.mode === 'cop' && v.life < 900 && v.hp > 0 && D(v, p) < 95) n += v.officer ? 1 : 2; for (const h of g.hs) if ((h.st === 'cop' || h.st === 'bigcop') && !h.ko && D(h, p) < 95) n++; return n }
+  /** With a tiger around, no officer makes an arrest until 20 of them are there. */
+  get guarded() { return this.g.pets.tigers > 0 && !this.swarm }
+  watch(dt: number) {
+    const g = this.g; if (!g.heat || !g.pets.tigers) { this.swarm = false; this.near = this.wary = 0; return } this.near = this.count(); if (this.swarm) return; if (this.near) this.wary += dt
+    if (this.near >= 20) { this.swarm = true; g.snd.bad(); g.toast('Twenty cops. They are done being scared of the tiger.', 5) } else if (g.hs.some(h => h.st === 'cop' && D(h, g.me) < 9) && Math.random() < dt * 0.35) { const h = g.hs.find(q => q.st === 'cop' && D(q, g.me) < 9)!; g.say(h, pick(['Is that a TIGER?!', 'Nope. Calling backup.', 'I am not paid enough for tigers.', 'You arrest him. No, YOU.', 'Nice kitty. Nice kitty.']), 3); if (Math.random() < 0.5) g.pets.growl() }
+  }
   get price() { return Math.round((this.manhunt ? 180 : 60) * Math.max(1, Math.ceil(this.g.heat))) }
   /** An officer has you. Five seconds to pay, run or be taken down. */
   arrest(dt: number) {
-    const g = this.g, m = g.me, v = g.car, los = (h: Human) => g.city.hash.los(h.x, h.z, m.x, m.z, m.y + 1.2); if (this.stand || g.fade > 0) { this.arr = null; return }
+    const g = this.g, m = g.me, v = g.car, los = (h: Human) => g.city.hash.los(h.x, h.z, m.x, m.z, m.y + 1.2); if (this.stand || g.fade > 0 || this.guarded) { this.arr = null; return }
     const A = this.arr; if (!A) {
       if (v) { if (!v.heli && v.speed < 2 && g.vs.some(c => c.mode === 'cop' && c.life < 900 && D(c, v) < 7.5)) this.arr = { t: 0, cop: null, x: v.x, z: v.z } }
       else if (!m.down) { const c = g.hs.find(h => h.st === 'cop' && Math.abs(h.y - m.y) < 1.6 && D(h, m) < (h.taser ? 7 : 3.2) && los(h)); if (c) { this.arr = { t: 0, cop: c, x: m.x, z: m.z }; g.say(c, c.taser ? 'Taser! Do not move!' : 'On the ground! Last chance!', 4) } } return
@@ -112,6 +121,7 @@ export class Crime {
       let x = s.x, z = s.z; for (const [a, b] of [[17, 0], [-17, 0], [0, 17], [0, -17], [9, 0], [-9, 0]]) if (!g.city.hash.solid(s.x + a, 1, s.z + b) && g.city.hash.los(s.x + a, s.z + b, s.x, s.z)) { x = s.x + a; z = s.z + b; break }
       const c = g.human(x, z, 'cop'); c.st = 'bigcop'; c.size = 1.36; c.keep = true; c.neck = c.ring = false; c.robbed = true; s.cop = c; s.phase = 'cop'; s.t = 0; g.say(c, 'Nobody move. Especially you.', 4) } return }
     const c = s.cop!; if (c.down) { this.stand = null; return } if (!g.hs.includes(c)) { this.stand = null; return }
+    if (s.phase === 'cop' && this.g.pets.tigers && !this.swarm) { c.st = 'cop'; c.taser = false; this.stand = null; if (g.heat < 2) { g.heat = 0; g.addHeat(2) } g.say(c, 'That is a tiger. Backup! BACKUP!', 4); g.pets.growl(); g.toast('The officer wants nothing to do with your tiger. Backup is coming.', 5); return }
     if (s.phase === 'cop') { const d = D(c, p), a = Math.atan2(p.x - c.x, p.z - c.z); c.h += wrap(a - c.h) * Math.min(1, dt * 8); c.sp = d > 4.4 ? (s.t < 5 ? 2.3 : 5.6) : 0; c.x += Math.sin(c.h) * c.sp * dt; c.z += Math.cos(c.h) * c.sp * dt; g.city.hash.push(c, c.y, 0.45, { nx: 0, nz: 0 }); c.y = g.city.height(c.x, c.z, c.y + 0.3)
       if (d < 4.6 && s.t > 5.5 && g.py < 3) { if (g.car) { if (g.car.speed > 3) return; g.exit() } s.phase = 'leap'; s.t = 0; s.sx = c.x; s.sz = c.z; g.say(c, 'TIMBER!', 1.5); g.snd.tone(90, 0.5, 'sawtooth', 0.25, 0, 260) } return }
     if (s.phase === 'leap') { const k = Math.min(1, s.t / 0.55); c.sp = 0; c.x = s.sx + (m.x - s.sx) * k; c.z = s.sz + (m.z - s.sz) * k; c.y = m.y + Math.sin(k * Math.PI) * 1.7 + k * 0.3; c.pitch = 1.45 * k; if (k >= 1) { s.phase = 'pin'; s.t = 0; const a = c.h; m.st = 'player'; m.knock(Math.sin(a) * 2.5, Math.cos(a) * 2.5, 0.8); m.t = -4; g.crushed(22); g.shake = 1; g.snd.crash(0.9); g.e.puff(m.x, 0.3, m.z, { n: 14, v: 3, up: 1.2, l: 0.9, s: 1.2, c: 0x9a8a78 }); const n = this.confiscate(); g.toast(`Tackled!${n ? ` The officer took ${n > 1 ? 'all ' + n + ' pieces of jewelry' : 'the jewelry'}.` : ''}`, 4) } return }
@@ -119,6 +129,7 @@ export class Crime {
     c.x = m.x - Math.sin(c.h) * 0.75; c.z = m.z - Math.cos(c.h) * 0.75; c.y = m.y + 0.34; c.pitch = 1.45; c.sp = 0; if (s.t > 1.9) { s.t = -99; g.wipe('BUSTED', () => { this.stand = null; g.respawn('Bail money.', s.fine ?? 80) }) }
   }
   hud() {
+    this.g.txt('tig', this.g.heat && this.g.pets.tigers ? (this.swarm ? 'Tiger outnumbered!' : `Tiger on guard · police ${Math.min(20, this.near)}/20`) : '')
     const g = this.g, E = g.el, k = g.save.karma, L = this.loot; g.txt('karT', `Karma ${k > 0 ? '+' : ''}${k}`); E.karF.style.left = k < 0 ? 50 + k / 2 + '%' : '50%'; E.karF.style.width = Math.abs(k) / 2 + '%'; E.karF.dataset.bad = k < 0 ? '1' : ''
     if (L.length) { const old = Math.max(...L.map(l => l.age)), r = Math.max(0, HOT - old); g.txt('loot', `${L.length} stolen · $${this.worth} · ${r > 0 ? `${Math.floor(r / 60)}:${String(Math.floor(r % 60)).padStart(2, '0')}` : 'HOT'}`); E.loot.dataset.hot = r < 120 ? '1' : '' } else g.txt('loot', '')
   }

@@ -1,0 +1,10 @@
+import { useState } from 'react'
+import type { Game } from './game'
+import { MAX_PETS, PETS } from './pets'
+export function PetShop({ game, cash }: { game: Game; cash: number }) {
+  const own = game.save.pets, [msg, setMsg] = useState('Everything here is friendly. Mostly.')
+  return <><p className="sce-gmsg" aria-live="polite">{msg}</p><div className="sce-pets">{PETS.map(p => { const n = own.filter(o => o === p.id).length; return (
+    <div key={p.id} className="sce-pet"><div><b>{p.name}{n > 0 ? ` x${n}` : ''}</b><span>{p.desc}</span></div><div className="sce-pb">{n > 0 && <button className="sce-alt" onClick={() => { game.pets.release(p.id); setMsg(`One ${p.name.toLowerCase()} went to live on a farm. A real one.`) }}>Release</button>}
+      <button className="sce-alt buy" disabled={cash < p.price || own.length >= MAX_PETS} onClick={() => { if (game.pets.buy(p.id)) setMsg(p.id === 'tiger' ? 'One tiger. No refunds, no questions.' : `One ${p.name.toLowerCase()}, all yours.`) }}>Buy ${p.price}</button></div></div>) })}</div>
+    {own.length >= MAX_PETS && <p className="sce-gsub">{MAX_PETS} animals is the most you can walk at once.</p>}</>
+}
