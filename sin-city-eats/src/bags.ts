@@ -26,7 +26,7 @@ export class Bags {
     if (out.length) out[Math.floor(Math.random() * out.length)].lucky = true; return out
   }
   private sync() {
-    const S = this.g.save; if (!S.bags[this.g.map.id]) S.bags[this.g.map.id] = this.deal(); const L = this.list; if (this.from === L) return; this.from = L; this.mug = null; this.sick = 0; this.wait = 14; this.group.clear()
+    const S = this.g.save; if (!S.bags[this.g.map.id]) S.bags[this.g.map.id] = this.deal(); const L = this.list; if (this.from === L) return; this.from = L; { const c = this.g.city; for (const b of L) if (!b.got && c.hash.solid(b.x, 0.6, b.z)) for (let i = 1; i < 40; i++) { const x = b.x + Math.cos(i * 2.4) * i * 0.3, z = b.z + Math.sin(i * 2.4) * i * 0.3; if (!c.hash.solid(x, 0.6, z)) { b.x = x; b.z = z; break } } } this.mug = null; this.sick = 0; this.wait = 14; this.group.clear()
     for (const b of L) { const m = new THREE.Group(), a = new THREE.Mesh(this.geo, this.paper), f = new THREE.Mesh(this.lip, this.fold); f.position.y = 0.63; a.castShadow = true; m.add(a, f); m.position.set(b.x, this.g.city.ground(b.x, b.z), b.z); m.rotation.y = b.x * 7; m.visible = !b.got; this.group.add(m) }
   }
   near() { const g = this.g; if (g.car || g.room || g.me.down || this.mug) return null; return this.list.find(b => !b.got && D(b, g.me) < 1.9) || null }

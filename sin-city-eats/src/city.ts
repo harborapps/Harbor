@@ -17,7 +17,7 @@ const NEON = ['#ff2d7a', '#29d3ff', '#ffb52d', '#9a4dff', '#3dffa0', '#ff5a2d']
 export class City {
   group = new THREE.Group(); hash = new Hash()
   rx: Road[] = []; rz: Road[] = []; blocks: Block[] = []
-  fronts: Front[] = []; shops: Shop[] = []; roofs: Front[] = []; pawns: Front[] = []; casinos: Door[] = []; private clears: { x: number; z: number; r: number }[] = []; petStore: Front | null = null; club: Door | null = null; lot: { slots: { x: number; z: number; h: number }[]; turn: { x: number; z: number }; out: { x: number; z: number; h: number } } | null = null; morty: Block | null = null; pads: { x: number; z: number }[] = []; valet: { x: number; z: number; h: number }[] = []
+  fronts: Front[] = []; shops: Shop[] = []; roofs: Front[] = []; pawns: Front[] = []; casinos: Door[] = []; private clears: { x: number; z: number; r: number }[] = []; petStore: Front | null = null; charity: Front | null = null; club: Door | null = null; lot: { slots: { x: number; z: number; h: number }[]; turn: { x: number; z: number }; out: { x: number; z: number; h: number } } | null = null; morty: Block | null = null; pads: { x: number; z: number }[] = []; valet: { x: number; z: number; h: number }[] = []
   lamps: THREE.Vector3[] = []; X0 = 0; X1 = 0; Z0 = 0; Z1 = 0
   anim: ((t: number, dt: number) => void)[] = []
   groundMats: THREE.MeshStandardMaterial[] = []
@@ -55,6 +55,7 @@ export class City {
     const lots = this.blocks.filter(b => b.type === 'lot' || b.type === 'park'); const need = 4 - lots.length
     if (need > 0) shuffle(this.blocks.filter(b => !['casino', 'shops', 'dealer', 'club', 'freeman'].includes(b.type)), r).slice(0, need).forEach(b => { b.type = 'lot'; lots.push(b) })
     shuffle(lots, r).slice(0, 4).forEach(b => (b.type = 'pad'))
+    if (c.kind === 'strip') this.blocks.find(b => b.i === c.mainI - 1 && b.j === 0)!.type = 'charity' // straight across from the car dealer
   }
   private tower(x0: number, x1: number, z0: number, z1: number, h: number, kind: string, col: RGB, y0 = 0, neon = '') {
     const r = this.r; this.geo(kind).box(x0, x1, y0, h, z0, z1, col, false, 28, Math.floor(r() * 8) / 8, Math.floor(r() * 8) / 8)
@@ -74,6 +75,7 @@ export class City {
     if (b.i === 0 && b.j === this.cfg.nz - 1) this.morty = b
     if (b.type === 'casino') return this.casino(b)
     if (b.type === 'dealer') return this.dealer(b)
+    if (b.type === 'charity') return this.giving(b)
     if (b.type === 'freeman') return this.freeman(b)
     if (b.type === 'club') return this.nightclub(b)
     if (b.type === 'towers') {
@@ -152,6 +154,18 @@ export class City {
     const tx = x0 + D * 0.47; pl.add(new THREE.CylinderGeometry(3.6, 3.8, 0.55, 40), mat(tx, 0.43, cz), [0.12, 0.12, 0.14]); N.add(new THREE.TorusGeometry(3.7, 0.08, 8, 60).rotateX(Math.PI / 2), mat(tx, 0.7, cz), rgb('#ffc93d', 3)); this.hash.post({ x: tx, z: cz, r: 3.5 }); for (const [a, c] of [[-4.6, -4.6], [4.6, -4.6], [-4.6, 4.6], [4.6, 4.6]]) { pl.add(new THREE.CylinderGeometry(0.14, 0.14, 6, 10), mat(tx + a, 3, cz + c), [0.8, 0.62, 0.25]); this.hash.post({ x: tx + a, z: cz + c, r: 0.25 }) } pl.box(tx - 5, tx + 5, 6, 6.35, cz - 5, cz + 5, [0.1, 0.08, 0.05]); N.box(tx - 4, tx + 4, 5.94, 5.99, cz - 4, cz + 4, [1.2, 0.95, 0.55]); S.sign(tx - 5.05, 7.5, cz, 9, 2.25, -1, 0, this.atlas.neon('$250,000', '#ffc93d', 'SOLID GOLD ATTITUDE'), [2, 2, 2]); this.glows.push({ x: tx, z: cz, c: '#ffc93d', s: 15 })
     const sx = x0 + 2, sz = z0 + 5; pl.box(sx - 0.4, sx + 0.4, 0, 14, sz - 0.4, sz + 0.4, [0.3, 0.3, 0.3]); this.hash.post({ x: sx, z: sz, r: 0.6 }); for (const s of [1, -1]) S.sign(sx, 12, sz + s * 0.5, 12, 3, 0, s, uv2, [1.9, 1.9, 1.9]); S.sign(sx - 0.5, 12, sz, 12, 3, -1, 0, uv2, [1.9, 1.9, 1.9])
     this.lot = { slots, turn: { x: tx, z: cz }, out: { x: b.x0 - 2.6, z: cz, h: Math.PI } }; this.fronts.push({ x: fx - 2, z: cz, nx: -1, nz: 0, y: 0.15 })
+  }
+  /** The Clean Slate Fund: karma at $100 a point, with a giant halo-wearing heart and a donation jar the size of a truck. */
+  private giving(b: Block) {
+    const pl = this.geo('plain'), N = this.geo('neon'), S = this.geo('sign'), x0 = b.x0 + 6, x1 = b.x1 - 6, cz = (b.z0 + b.z1) / 2, V = (b.z1 - b.z0) / 2 - 8, fx = x1 - 17, col = '#ff6b7d', W: RGB = [0.92, 0.9, 0.86]
+    this.geo('pave').flat(x0, x1, cz - V, cz + V, 0.18, [1.1, 1.08, 1], [0, 0, 8, 7]); this.tower(x0 + 2, fx, cz - V, cz + V, 11, 'conc', [1.05, 1.02, 0.96], 0, '#ffe9b0')
+    for (let i = 0; i < 6; i++) { const z = cz + [-14, -9.6, -5.2, 5.2, 9.6, 14][i]; pl.add(new THREE.CylinderGeometry(0.5, 0.58, 7.4, 16), mat(fx + 3.2, 3.9, z), W); pl.box(fx + 2.4, fx + 4, 0.15, 0.6, z - 0.8, z + 0.8, W); this.hash.post({ x: fx + 3.2, z, r: 0.65 }) } pl.box(fx, fx + 4.4, 7.5, 9, cz - 15, cz + 15, W); N.box(fx + 4.4, fx + 4.5, 7.55, 7.7, cz - 15, cz + 15, rgb('#ffe2a0', 2.4)); N.box(fx + 0.4, fx + 3.8, 7.42, 7.49, cz - 13, cz + 13, [1.3, 1.1, 0.75])
+    S.sign(fx + 4.55, 8.3, cz, 6, 1.5, 1, 0, this.atlas.neon('$100 = 1 KARMA', '#ffe14a'), [1.8, 1.8, 1.8]); S.sign(fx + 0.15, 5.7, cz, 9, 2.25, 1, 0, this.atlas.neon('DONATE HERE', col, 'FEEL BETTER IMMEDIATELY'), [1.7, 1.7, 1.7]); pl.box(fx, fx + 0.1, 0.15, 3.5, cz - 1.8, cz + 1.8, [0.5, 0.16, 0.12]); for (const s of [-1, 1]) { N.box(fx, fx + 0.16, 0.15, 3.6, cz + s * 1.9 - 0.07, cz + s * 1.9 + 0.07, rgb('#ffe2a0', 2.6)); this.geo('store').sign(fx + 0.12, 2, cz + s * 8, 8.5, 3, 1, 0, [0, 0.25, 0.4, 0.375], [1.1, 1.05, 0.9]) }
+    // roof heart with a halo, slightly crooked, like the charity
+    const uv = this.atlas.neon('THE CLEAN SLATE FUND', col, 'GUILT IS TAX DEDUCTIBLE'), hx = fx - 2.5, H: THREE.Vector3[] = []; for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2; H.push(new THREE.Vector3(0, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.36, 16 * Math.sin(t) ** 3 * 0.36)) } const heart = new THREE.CatmullRomCurve3(H, true); N.add(new THREE.TubeGeometry(heart, 120, 0.36, 8, true), mat(hx, 26, cz), rgb('#ff3b52', 2.4)); N.add(new THREE.TubeGeometry(heart, 120, 0.2, 6, true), mat(hx, 26.1, cz, 0, 1, 0.72, 0.72), rgb('#ff8a9a', 1.8)); N.add(new THREE.TorusGeometry(3.4, 0.26, 8, 48).rotateX(Math.PI / 2), mat(hx, 33, cz, 0, 1, 1, 1, 0.24), rgb('#ffd75a', 2.6)); for (const s of [-1, 1]) pl.box(hx - 0.2, hx + 0.2, 11, 22.5, cz + s * 2.4 - 0.2, cz + s * 2.4 + 0.2, [0.3, 0.3, 0.32]); S.sign(fx + 0.3, 15.4, cz, 22, 5.5, 1, 0, uv, [1.9, 1.9, 1.9]); pl.box(fx - 0.3, fx + 0.2, 10.9, 18.2, cz - 11.2, cz + 11.2, [0.07, 0.04, 0.06])
+    // the donation jar: open-topped rings of glass, stuffed with coins and one IOU
+    const jx = x1 - 6, jz = cz + V * 0.62; for (const [y, w] of [[0.5, 2.7], [2.6, 2.7], [4.7, 2.5]]) N.add(new THREE.TorusGeometry(w, 0.1, 8, 40).rotateX(Math.PI / 2), mat(jx, y, jz), rgb('#bfe9ff', 1.5)); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; N.box(jx + Math.cos(a) * 2.65 - 0.04, jx + Math.cos(a) * 2.65 + 0.04, 0.4, 4.7, jz + Math.sin(a) * 2.65 - 0.04, jz + Math.sin(a) * 2.65 + 0.04, rgb('#8fd0f0', 0.7)) } for (let i = 0; i < 90; i++) { const a = i * 2.4, q = Math.sqrt((i * 0.618) % 1) * 2.2; pl.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), mat(jx + Math.cos(a) * q, 0.4 + (i / 90) * 2.7, jz + Math.sin(a) * q, i, 1, 1, 1, Math.sin(i * 5) * 0.6, Math.cos(i * 7) * 0.6), i % 4 ? [1.15, 0.78, 0.16] : [0.75, 0.75, 0.78]) } this.hash.post({ x: jx, z: jz, r: 2.8 }); S.sign(jx + 2.9, 2.2, jz, 4.4, 1.1, 1, 0, this.atlas.neon('TIPS FOR YOUR SOUL', '#9fe8ff'), [1.7, 1.7, 1.7])
+    for (const s of [-1, 1]) this.palms.push([x1 - 3, cz + s * (V - 2), 1, s + 2]); this.glows.push({ x: fx + 7, z: cz, c: '#ffd9a0', s: 28 }, { x: jx, z: jz, c: '#9fe8ff', s: 13 }, { x: fx + 6, z: cz - V * 0.65, c: col, s: 18 }); this.charity = { x: fx + 1.7, z: cz, nx: 1, nz: 0, y: 0.17 }; this.fronts.push({ ...this.charity }); this.clears.push({ x: b.x1 - 2, z: cz, r: 10 })
   }
   private nightclub(b: Block) {
     const N = this.geo('neon'), S = this.geo('sign'), pl = this.geo('plain'), x0 = b.x0 + 6, x1 = b.x1 - 6, cz = (b.z0 + b.z1) / 2, V = (b.z1 - b.z0) / 2 - 8, fx = x0 + 9, col = '#ff4aa0'; this.geo('road').flat(x0, fx, cz - V, cz + V, 0.18, [0.7, 0.6, 0.75], [0, 0, 1, 5]); pl.box(fx, x1, 0, 12, cz - V, cz + V, [0.1, 0.03, 0.12]); this.solid(fx, x1, cz - V, cz + V, 0, 12)
@@ -393,7 +407,7 @@ export class City {
     g.textAlign = 'center'; g.textBaseline = 'middle'; for (const p of this.pads) { g.fillStyle = '#4dffa0'; g.font = 'bold 15px sans-serif'; g.fillText('H', X(p.x), Z(p.z)) }
     for (const p of this.pawns) { g.fillStyle = '#a860e8'; g.fillRect(X(p.x) - 2, Z(p.z) - 2, 4, 4) } for (const p of this.casinos) { g.fillStyle = '#ffc93d'; g.beginPath(); g.arc(X(p.x), Z(p.z), 4.5, 0, 7); g.fill() }
     if (this.petStore) { g.fillStyle = '#5dff8f'; g.beginPath(); g.arc(X(this.petStore.x), Z(this.petStore.z), 5, 0, 7); g.fill() }
-    { const dot = (p: { x: number; z: number } | null | undefined, k: string) => { if (!p) return; g.fillStyle = k; g.beginPath(); g.arc(X(p.x), Z(p.z), 5, 0, 7); g.fill() }; dot(this.lot?.turn, '#4ab8ff'); dot(this.club, '#ff4aa0') }
+    { const dot = (p: { x: number; z: number } | null | undefined, k: string) => { if (!p) return; g.fillStyle = k; g.beginPath(); g.arc(X(p.x), Z(p.z), 5, 0, 7); g.fill() }; dot(this.lot?.turn, '#4ab8ff'); dot(this.club, '#ff4aa0'); dot(this.charity, '#ffffff') }
     this.mini = c
   }
   mx(x: number) { return (x - this.X0 + 80) * this.miniS } mz(z: number) { return (z - this.Z0 + 80) * this.miniS }
