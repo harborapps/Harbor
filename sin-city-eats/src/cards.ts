@@ -69,3 +69,19 @@ export class Poker {
     this.show = true; const v = [me, ...f].map(s => ({ s, v: best([...s.cards, ...this.board]) })), top = Math.max(...v.map(q => q.v)), w = v.filter(q => q.v === top); if (w.some(q => q.s.you)) { const g = Math.floor(this.pot / w.length); this.pay(g); this.msg = w.length > 1 ? `Split pot with ${handName(top).toLowerCase()}. You get $${g}.` : `${handName(top)}! You win $${g}.` } else this.msg = `${w[0].s.name} wins with ${handName(top).toLowerCase()}.`
   }
 }
+
+/** American roulette: 0, 00 and 1 to 36. 37 stands for 00. */
+export const WHEEL = [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, 37, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2]
+const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
+export const colorOf = (n: number) => (n === 0 || n === 37 ? 'green' : REDS.has(n) ? 'red' : 'black')
+export const label = (n: number) => (n === 37 ? '00' : String(n))
+/** Bet name -> does it win on n, and what it pays to one. Plain numbers are written n0 to n37. */
+export const OUTSIDE: Record<string, { t: string; pays: number; hit: (n: number) => boolean }> = {
+  red: { t: 'Red', pays: 1, hit: n => colorOf(n) === 'red' }, black: { t: 'Black', pays: 1, hit: n => colorOf(n) === 'black' }, odd: { t: 'Odd', pays: 1, hit: n => n > 0 && n < 37 && n % 2 === 1 }, even: { t: 'Even', pays: 1, hit: n => n > 0 && n < 37 && n % 2 === 0 },
+  low: { t: '1 to 18', pays: 1, hit: n => n > 0 && n < 19 }, high: { t: '19 to 36', pays: 1, hit: n => n > 18 && n < 37 }, d1: { t: '1st 12', pays: 2, hit: n => n > 0 && n < 13 }, d2: { t: '2nd 12', pays: 2, hit: n => n > 12 && n < 25 }, d3: { t: '3rd 12', pays: 2, hit: n => n > 24 && n < 37 },
+}
+export const LUCKY = { bet: 'black', amount: 450, pays: 1200000 }
+/** Settles a spin. The win includes returned stakes. At the lucky table, exactly $450 on black always pays the big one, wherever the ball lands. */
+export function roulette(bets: Record<string, number>, lucky = false, n = Math.floor(Math.random() * 38)) {
+  let win = 0; const big = lucky && bets[LUCKY.bet] === LUCKY.amount; for (const k in bets) { const b = bets[k]; if (!b) continue; if (big && k === LUCKY.bet) { win += LUCKY.pays; continue } if (k[0] === 'n') { if (+k.slice(1) === n) win += b * 36 } else if (OUTSIDE[k].hit(n)) win += b * (OUTSIDE[k].pays + 1) } return { n, win, big }
+}
