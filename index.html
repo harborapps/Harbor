@@ -51,6 +51,22 @@
     .app img{width:44px;height:44px}
     .app h2{font-size:.95rem} .app p{font-size:.7rem;line-height:1.25}
   }
+  .comments{max-width:720px;margin:0 auto;padding:8px 12px 28px}
+  .comments[hidden]{display:none}
+  .comments form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .comments h2{margin:0 0 4px;font-size:1.15rem}
+  .comments .hint{margin:0 0 12px;color:var(--muted);font-size:.85rem}
+  .comments label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  .comments input,.comments textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .comments textarea{min-height:110px;resize:vertical}
+  .comments input:focus,.comments textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
+  .comments .row{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .comments button{font:inherit;font-weight:700;color:var(--ink);background:var(--accent);border:0;border-radius:999px;padding:10px 20px;cursor:pointer}
+  .comments button:disabled{opacity:.6;cursor:default}
+  .comments .count{margin-left:auto;font-size:.75rem;color:var(--muted)}
+  .comments .status{margin:10px 0 0;font-size:.9rem;min-height:1.2em}
+  .comments .status.ok{color:#2c7a4b}.comments .status.err{color:#b3412e}
+  .comments .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   footer{text-align:center;color:var(--sky);font-size:.8rem;padding:0 16px 32px;opacity:.85}
 </style>
 </head>
@@ -64,6 +80,20 @@
 <main>
   <ul class="grid" id="apps"></ul>
 </main>
+
+<section class="comments" id="comments" hidden aria-labelledby="comments-title">
+  <form id="comment-form" novalidate>
+    <h2 id="comments-title">Comments</h2>
+    <p class="hint">Ideas, bugs, a thank-you? Send a note straight to the developer. Please don't include personal info.</p>
+    <label for="c-name">Name (optional)</label>
+    <input id="c-name" name="name" maxlength="60" autocomplete="nickname">
+    <label for="c-msg">Comment</label>
+    <textarea id="c-msg" name="message" maxlength="1000" required></textarea>
+    <div class="trap" aria-hidden="true"><label for="c-web">Website</label><input id="c-web" name="website" tabindex="-1" autocomplete="off"></div>
+    <div class="row"><button type="submit" id="c-send">Send</button><span class="count" id="c-count">0 / 1000</span></div>
+    <p class="status" id="c-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
 
 <footer>Your data stays in each app, on your own device.</footer>
 
@@ -86,6 +116,33 @@ for (const a of [...items.filter(x => x.href), ...items.filter(x => !x.href)]) {
   li.append(card);
   list.append(li);
 }
+</script>
+
+<script>
+/* Comments box: sends to the harbor-comments Cloudflare Worker (comments-worker/), which forwards to Telegram.
+   The box stays hidden until the worker reports it is fully set up. */
+(() => {
+  const API = "https://harbor-comments.harborapps.workers.dev";
+  const box = document.getElementById("comments"), form = document.getElementById("comment-form");
+  const msg = document.getElementById("c-msg"), count = document.getElementById("c-count");
+  const status = document.getElementById("c-status"), send = document.getElementById("c-send");
+  fetch(API + "/health").then(r => r.json()).then(d => { if (d.ok) box.hidden = false; }).catch(() => {});
+  msg.addEventListener("input", () => { count.textContent = msg.value.length + " / 1000"; });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const message = msg.value.trim();
+    if (message.length < 2) { status.className = "status err"; status.textContent = "Please write a comment first."; msg.focus(); return; }
+    send.disabled = true; status.className = "status"; status.textContent = "Sending…";
+    try {
+      const r = await fetch(API + "/comment", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, name: form.name.value, website: form.website.value, page: location.pathname }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { form.reset(); count.textContent = "0 / 1000"; status.className = "status ok"; status.textContent = "Thanks! Your comment was sent."; }
+      else { status.className = "status err"; status.textContent = d.error || "Couldn't send right now. Please try again later."; }
+    } catch { status.className = "status err"; status.textContent = "Couldn't send right now. Please try again later."; }
+    send.disabled = false;
+  });
+})();
 </script>
 </body>
 </html>

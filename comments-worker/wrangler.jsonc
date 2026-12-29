@@ -1,0 +1,12 @@
+{
+  // Harbor comments: receives messages from the comments box and sends them to Telegram.
+  // Deploys with: npx wrangler deploy   (Cloudflare root directory: comments-worker)
+  "name": "harbor-comments",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  // Secrets are set in the Cloudflare dashboard, never in this repo:
+  //   TELEGRAM_BOT_TOKEN  (from @BotFather)
+  //   TELEGRAM_CHAT_ID    (shown at /chat-id after you message your bot)
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

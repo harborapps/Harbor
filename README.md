@@ -30,3 +30,15 @@ Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "
 ## Sub pages
 
 Knowledge (`knowledge.html`), Financial (`money.html`), Fun & Creative (`fun.html`), Games (`games.html`), Tech Projects (`tech.html`) and Car Projects (`car.html`) each show the apps in `apps.js` whose `section` matches the page. To move an app onto one of them, give it that `section`, and a matching `back` if it has a download page.
+
+## Comments box (sends to Telegram)
+
+The comments box at the bottom of the main page sends each comment to your Telegram through a small Cloudflare Worker in `comments-worker/`. The box stays hidden until the worker is set up.
+
+1. **Make the bot.** In Telegram, message **@BotFather**, send `/newbot`, pick a name, and copy the token it gives you. Then open your new bot and send it any message (for example "hi").
+2. **Deploy the worker.** In Cloudflare: **Workers & Pages → Create → Import a repository → `harborapps/Harbor`**. Set the **root directory** to `comments-worker`, keep the name `harbor-comments`, and use the deploy command `npx wrangler deploy`.
+3. **Add the token.** In the worker's **Settings → Variables and Secrets**, add a secret `TELEGRAM_BOT_TOKEN` with the BotFather token.
+4. **Get your chat id.** Open `https://harbor-comments.harborapps.workers.dev/chat-id`. It shows your chat id. Add it as a second secret, `TELEGRAM_CHAT_ID`. (The helper turns itself off once this is set.)
+5. Reload Harbor. The comments box appears; send a test comment.
+
+Comments are limited to 1,000 characters, one per visitor every 30 seconds, only from harborapps.github.io, with a hidden spam trap.
