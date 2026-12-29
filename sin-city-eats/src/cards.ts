@@ -5,8 +5,8 @@ export function deck(): Card[] { const d: Card[] = []; for (let s = 0; s < 4; s+
 
 export const SYMS = ['7', '★', '♦', '♣', '♥', '🍒']
 /** Ordinary machines: pay often enough to be fun, and lose over time (about 76 cents back per dollar). */
-export function spin(bet: number) {
-  const q = Math.random(), T: [number, number, number][] = [[0.0012, 100, 0], [0.006, 25, 1], [0.02, 8, 2], [0.07, 3, 3], [0.12, 1, 5]]; let a = 0
+export function spin(bet: number, lose = false) {
+  const q = lose ? 1 : Math.random(), T: [number, number, number][] = [[0.0012, 100, 0], [0.006, 25, 1], [0.02, 8, 2], [0.07, 3, 3], [0.12, 1, 5]]; let a = 0
   for (const [p, m, s] of T) { a += p; if (q < a) return { reels: m === 1 ? [5, 5, Math.floor(Math.random() * 5)] : [s, s, s], win: bet * m } }
   const x = Math.floor(Math.random() * 5), y = Math.floor(Math.random() * 6); let z = Math.floor(Math.random() * 6); while (z === x || z === y) z = (z + 1) % 6; return { reels: [x, y, z], win: 0 }
 }
@@ -22,6 +22,12 @@ export function goldSpin(g: Gold) {
   if (!g.jack || g.jack < 1 || g.jack > 12) g.jack = nextJack()
   if (--g.jack <= 0) { win += JACKPOTS[Math.floor(Math.random() * 4)]; reels = [0, 0, 0]; g.jack = nextJack() }
   return { reels, win }
+}
+/** Clucky Sevens, one per casino: every $25 played on a machine pays back exactly $50, in a random order. The remaining payouts are saved per casino. */
+const CLUCK = [[25, 10, 5, 5, 5], [20, 10, 10, 5, 5], [15, 15, 10, 5, 5], [30, 5, 5, 5, 5], [20, 10, 5, 5, 5, 5]]
+export function cluckSpin(all: Record<string, number[]>, at: string) {
+  let bag = all[at]; if (!bag?.length) { bag = [...CLUCK[Math.floor(Math.random() * CLUCK.length)]]; while (bag.length < 25) bag.push(0); for (let i = 24; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]] } all[at] = bag }
+  const win = bag.pop()!, s = win >= 20 ? 0 : win >= 15 ? 1 : win >= 10 ? 3 : 5; return { reels: win ? [s, s, s] : spin(0, true).reels, win }
 }
 
 export const total = (h: Card[]) => { let t = 0, a = 0; for (const c of h) { t += c.r === 14 ? 11 : Math.min(10, c.r); if (c.r === 14) a++ } while (t > 21 && a--) t -= 10; return t }

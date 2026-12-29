@@ -5,7 +5,7 @@ import { Atlas } from './textures'
 import { Geo, Hash, mat, mulberry, rgb, shuffle, type RGB } from './util'
 
 export interface Door { x: number; z: number; nx: number; nz: number; name: string; col: string }
-export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets' | 'car' | 'dancer' | 'bar' | 'show' | 'roulette'; x: number; z: number; r: number; name: string; price: number; gold?: boolean; i?: number }
+export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets' | 'car' | 'dancer' | 'bar' | 'show' | 'roulette'; x: number; z: number; r: number; name: string; price: number; gold?: boolean; cluck?: string; i?: number }
 const NAMES = ['LUCKY LLAMA', 'TRIPLE REGRET', 'CASH TORNADO', 'RENT MONEY', 'WILD ALIMONY', "GRANDMA'S PURSE", 'DIAMOND-ISH', "PHARAOH'S REFUND", 'COYOTE CASH', 'BUFFET BONANZA', 'NEON COWBOY', 'KARMA KARMA', 'HOT DICE HANK', 'SEVENS AND UPS', 'MOONLIGHT MONEY', 'CACTUS JACKPOT', 'BIG FISH BARRY', 'ROYAL FLUSHED', 'DESERT DOLLARS', 'JACKPOT JANICE', 'TUMBLEWEED', 'SILVER TONGUE', 'LAST CALL', 'VOLCANO PAYDAY', 'SPACE CHEESE', 'BANANA HEIST', 'MIDNIGHT MULE', 'SWEET CHERRY']
 const HUE = ['#ff2d7a', '#29d3ff', '#ffb52d', '#b07aff', '#3dffa0', '#ff5a2d', '#ffe14a'], PRICES = [1, 2, 3, 4, 5, 6, 8, 10]
 export const RX = 5000
@@ -25,13 +25,13 @@ export class Room {
     g('sign').sign(-8, 4.5, -BK0 + 0.15, 14.4, 3.6, 0, 1, at.neon(door.name, door.col, 'GOOD LUCK. YOU WILL NEED IT.'), [1.7, 1.7, 1.7])
     // slot machines, back to back
     const names = shuffle(NAMES.map((n, i) => ({ n, c: HUE[i % 7] })), r), uv = names.map(q => at.neon(q.n, q.c)), pv = PRICES.map(p => pr.neon('$' + p, '#ffe9b0')), priceOf = (n: string) => { let q = 0; for (const c of n) q = (q * 7 + c.charCodeAt(0)) % 997; return q % PRICES.length }
-    const gu = plat ? [at.neon('GOLDEN NOUGAT', '#ffcf3d'), pr.neon('$20', '#ffe9b0')] : null; let n = 0; const free: Spot[] = []
+    const gu = plat ? [at.neon('GOLDEN NOUGAT', '#ffcf3d'), pr.neon('$20', '#ffe9b0')] : null, cu = [at.neon('CLUCKY SEVENS', '#ff5a3d'), pr.neon('$1', '#ffe9b0')], ci = Math.abs(sd) % 10; let n = 0; const free: Spot[] = []
     for (const z of [-11, -5, 1, 7]) { solid(2.6, 21.4, z - 0.8, z + 0.8, 2.4); for (const s of [-1, 1]) for (let i = 0; i < 10; i++) {
-      const x = 3.5 + i * 1.88, k = n++ % names.length, gd = !!gu && z === 1 && s === 1 && i === 8, c = rgb(gd ? '#ffcf3d' : names[k].c, 1.7), p = priceOf(names[k].n), zz = z + s * 0.42, f = (d: number) => zz + s * d
+      const x = 3.5 + i * 1.88, k = n++ % names.length, gd = !!gu && z === 1 && s === 1 && i === 8, ck = z === -5 && s === 1 && i === ci, c = rgb(gd ? '#ffcf3d' : ck ? '#ff5a3d' : names[k].c, 1.7), p = priceOf(names[k].n), zz = z + s * 0.42, f = (d: number) => zz + s * d
       const bx = (kk: string, w: number, y0: number, y1: number, d0: number, d1: number, col: RGB) => box(kk, x - w, x + w, y0, y1, Math.min(f(d0), f(d1)), Math.max(f(d0), f(d1)), col)
       bx('metal', 0.44, 0, 0.92, -0.4, 0.36, [0.1, 0.09, 0.12]); bx('metal', 0.44, 0.92, 1.88, -0.4, 0.1, [0.07, 0.07, 0.09]); bx('metal', 0.47, 0.86, 0.96, 0, 0.42, gold); bx('neon', 0.46, 0.96, 1.86, 0.02, 0.08, [c[0] * 0.5, c[1] * 0.5, c[2] * 0.5]); const sc = Math.floor(r() * 8); g('reel').sign(x, 1.4, f(0.115), 0.74, 0.62, 0, s, [(sc % 4) / 4, sc > 3 ? 0.5 : 0, (sc % 4) / 4 + 0.25, sc > 3 ? 1 : 0.5], [1.25, 1.25, 1.25]); for (const o of [-0.22, 0, 0.22]) box('neon', x + o - 0.05, x + o + 0.05, 0.96, 0.985, Math.min(f(0.26), f(0.34)), Math.max(f(0.26), f(0.34)), [2, 0.4, 0.3])
-      g('sign').sign(x, 2.12, f(0.12), 1.72, 0.43, 0, s, gd ? gu![0] : uv[k], [1.6, 1.6, 1.6]); bx('metal', 0.86, 1.9, 2.34, -0.05, 0.1, [0.05, 0.05, 0.06]); g('price').sign(x, 0.6, f(0.37), 0.4, 0.2, 0, s, gd ? gu![1] : pv[p], [1.2, 1.2, 1.2]); g('metal').add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), mat(x, 0.28, f(1)), [0.4, 0.07, 0.1])
-      const sp: Spot = { k: 'slot', x: x + RX, z: f(1.02), r: 1.05, name: gd ? 'GOLDEN NOUGAT' : names[k].n, price: gd ? 20 : PRICES[p], gold: gd }; this.spots.push(sp); if (!gd) free.push(sp)
+      g('sign').sign(x, 2.12, f(0.12), 1.72, 0.43, 0, s, gd ? gu![0] : ck ? cu[0] : uv[k], [1.6, 1.6, 1.6]); bx('metal', 0.86, 1.9, 2.34, -0.05, 0.1, [0.05, 0.05, 0.06]); g('price').sign(x, 0.6, f(0.37), 0.4, 0.2, 0, s, gd ? gu![1] : ck ? cu[1] : pv[p], [1.2, 1.2, 1.2]); g('metal').add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), mat(x, 0.28, f(1)), [0.4, 0.07, 0.1])
+      const sp: Spot = { k: 'slot', x: x + RX, z: f(1.02), r: 1.05, name: gd ? 'GOLDEN NOUGAT' : ck ? 'CLUCKY SEVENS' : names[k].n, price: gd ? 20 : ck ? 1 : PRICES[p], gold: gd, cluck: ck ? door.name : undefined }; this.spots.push(sp); if (!gd && !ck) free.push(sp)
     } }
     // tables
     const felt: RGB = [0.03, 0.3, 0.14], wood: RGB = [0.25, 0.1, 0.05], tuv = [at.neon('BLACKJACK', '#3dffa0', 'BETS $5 TO $500'), at.neon('POKER', '#ff5a5a', "TEXAS HOLD'EM")]

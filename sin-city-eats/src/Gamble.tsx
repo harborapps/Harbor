@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { Blackjack, FACE, Poker, SUIT, SYMS, goldSpin, spin, total, type Card } from './cards'
+import { Blackjack, FACE, Poker, SUIT, SYMS, cluckSpin, goldSpin, spin, total, type Card } from './cards'
 import { PetShop } from './PetShop'
 import { CarLot, Dancer } from './ShopPanels'
 import { RouletteTable } from './Roulette'
@@ -24,7 +24,7 @@ function Slot({ game, spot, cash, pay }: P & { game: Game; spot: Spot }) {
   const left = spot.gold ? gold.left : 0, ok = left > 0 || cash >= spot.price
   const go = () => {
     if (busy || !ok) return; let res: { reels: number[]; win: number }
-    if (spot.gold) { if (!gold.left) { gold.left = 20; pay(-spot.price) } res = goldSpin(gold) } else { pay(-spot.price); res = spin(spot.price) }
+    if (spot.gold) { if (!gold.left) { gold.left = 20; pay(-spot.price) } res = goldSpin(gold) } else { pay(-spot.price); res = spot.cluck ? cluckSpin((game.save.cluck ||= {}), spot.cluck) : spin(spot.price) }
     // the result is banked now, so leaving mid-spin never loses a win
     if (res.win) { game.save.cash += res.win; try { game.store() } catch { /* private mode */ } }
     setBusy(true); setMsg(' '); let n = 0; clearInterval(tm.current); tm.current = window.setInterval(() => { n++; game.snd.tone(300 + (n % 5) * 60, 0.04, 'square', 0.05); setReels(o => o.map((v, i) => (n > 5 + i * 4 ? res.reels[i] : (v + 1 + i) % 6))); if (n > 15) { clearInterval(tm.current); setReels(res.reels); setBusy(false); game.persist(); if (res.win) game.snd.cash(); if (res.win >= 25000) { game.snd.cash(); setTimeout(() => game.snd.cash(), 350); setTimeout(() => game.snd.cash(), 700) } setMsg(res.win >= 25000 ? `JACKPOT! Pays $${res.win.toLocaleString()}!` : res.win ? `Pays $${res.win}!` : 'Nothing. So close, they will tell you.') } }, 65)

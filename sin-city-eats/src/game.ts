@@ -19,7 +19,7 @@ import { HOTPAINT, PAINTS, SUPERS, Vehicle, Wheels } from './vehicles'
 import { clamp, damp, pick, wrap } from './util'
 
 interface Order { shop: Shop; food: Food; c: Customer; to: Front; stage: 'offer' | 'pickup' | 'deliver'; time: number; limit: number; pay: number; q: number; temp: number; roof: boolean; dist: number; ttl: number; club?: boolean }
-export interface Save { cash: number; done: number; stars: number; best: number; up: Record<string, number>; karma: number; loot: Loot[]; gender: '' | 'm' | 'f'; gold: Gold; pets: string[]; cars: Owned[] }
+export interface Save { cash: number; done: number; stars: number; best: number; up: Record<string, number>; karma: number; loot: Loot[]; gender: '' | 'm' | 'f'; gold: Gold; cluck: Record<string, number[]>; pets: string[]; cars: Owned[] }
 export interface Hud { state(s: 'loading' | 'menu' | 'play' | 'pause'): void; save(s: Save): void; panel(s: Spot | null): void }
 const KEY = 'sin-city-eats-v1', D2 = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 const TRAFFIC = ['sedan', 'sedan', 'taxi', 'suv', 'pickup', 'muscle', 'limo', 'super', 'sedan', 'suv', 'scooter']
@@ -27,7 +27,7 @@ const TRAFFIC = ['sedan', 'sedan', 'taxi', 'suv', 'pickup', 'muscle', 'limo', 's
 export class Game {
   e: Engine; city!: City; snd = new Sound(); crowd: Crowd; wheels = new Wheels(300); vs: Vehicle[] = []; hs: Human[] = []; me = new Human(); car: Vehicle | null = null; state: 'loading' | 'menu' | 'play' | 'pause' = 'loading'
   t = 0; yaw = 0; pit = 0.2; look = 0; hp = 100; stam = 1; order: Order | null = null; nextOrder = 2; heat = 0; unseen = 0; bust = 0; weather = 'clear'; wt = 50; shake = 0; fade = 0; fadeMsg = ''; fadeFn: (() => void) | null = null; busy = 0; thief: Human | null = null; thiefT = 18; havoc = 14; combo = 0; spawnT = 0; hurt = 0; skipN = 0
-  blank(): Save { return { cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '', gold: { left: 0, gap: 3 }, pets: [], cars: [] } }
+  blank(): Save { return { cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '', gold: { left: 0, gap: 3 }, cluck: {}, pets: [], cars: [] } }
   save: Save = this.blank(); room: Room | Club | null = null; dealer = new Dealer(this); buff = { stam: 0, tip: false, lag: 0 }; partners: Human[] = []; morty = new Morty(this); panel: Spot | null = null; autoT = 15; crime = new Crime(this); pets = new Pets(this); keys = new Set<string>(); touch = { x: 0, y: 0, gas: false, brake: false, a: false, b: false }; isTouch = false; map = MAPS[0]; bigMap = false
   el: Record<string, HTMLElement> = {}; mc: CanvasRenderingContext2D; bub: { el: HTMLElement; h: Human | Vehicle; t: number }[] = []; raf = 0; last = 0; off: (() => void)[] = []; beam: THREE.Mesh; arrow: THREE.Mesh; blobs: THREE.InstancedMesh; cd = 6; routeT = 0; route: { x: number; z: number }[] = []; toastT = 0; hornT = 0; crT = -9; cy = 0; inCarLook = 0
   constructor(public root: HTMLElement, public hud: Hud, opts: { hi?: boolean } = {}) {

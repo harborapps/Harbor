@@ -13,7 +13,7 @@ type Phase = 'loading' | 'menu' | 'play' | 'pause'
 export function SinCityEats() {
   const root = useRef<HTMLDivElement>(null), game = useRef<Game | null>(null)
   const [phase, setPhase] = useState<Phase>('loading'), [map, setMap] = useState('strip'), [err, setErr] = useState(''), [muted, setMuted] = useState(false)
-  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '', gold: { left: 0, gap: 3 }, pets: [], cars: [] }), [view, setView] = useState<'main' | 'gear' | 'saves' | 'who'>('main'), [spot, setSpot] = useState<Spot | null>(null)
+  const [save, setSave] = useState<Save>({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '', gold: { left: 0, gap: 3 }, cluck: {}, pets: [], cars: [] }), [view, setView] = useState<'main' | 'gear' | 'saves' | 'who'>('main'), [spot, setSpot] = useState<Spot | null>(null)
   const [slots, setSlots] = useState<Record<SlotId, SaveFile | null>>({ auto: null, 1: null, 2: null, 3: null }), [note, setNote] = useState(''), [sure, setSure] = useState(false)
   useEffect(() => { if (phase === 'menu' || phase === 'pause') { setSlots(readAll()); setNote(''); setSure(false) } if (phase === 'play') setView('main') }, [phase, view])
   useEffect(() => {
