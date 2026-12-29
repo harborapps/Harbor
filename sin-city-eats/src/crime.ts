@@ -26,7 +26,7 @@ export class Crime {
     const g = this.g; if (!g.heat || !g.pets.tigers) { this.swarm = false; this.near = this.wary = 0; return } this.near = this.count(); if (this.swarm) return; if (this.near) this.wary += dt
     if (this.near >= 20) { this.swarm = true; g.snd.bad(); g.toast('Twenty cops. They are done being scared of the tiger.', 5) } else if (g.hs.some(h => h.st === 'cop' && D(h, g.me) < 9) && Math.random() < dt * 0.35) { const h = g.hs.find(q => q.st === 'cop' && D(q, g.me) < 9)!; g.say(h, pick(['Is that a TIGER?!', 'Nope. Calling backup.', 'I am not paid enough for tigers.', 'You arrest him. No, YOU.', 'Nice kitty. Nice kitty.']), 3); if (Math.random() < 0.5) g.pets.growl() }
   }
-  get price() { return Math.round((this.manhunt ? 180 : 60) * Math.max(1, Math.ceil(this.g.heat))) }
+  get price() { return Math.round((this.manhunt ? 120 : 40) * Math.max(1, Math.ceil(this.g.heat))) }
   /** An officer has you. Five seconds to pay, run or be taken down. */
   arrest(dt: number) {
     const g = this.g, m = g.me, v = g.car, los = (h: Human) => g.city.hash.los(h.x, h.z, m.x, m.z, m.y + 1.2); if (this.stand || g.fade > 0 || this.guarded) { this.arr = null; return }
@@ -39,7 +39,7 @@ export class Crime {
     if (c.taser) { if (d > 12 || !los(c)) { this.arr = null; return } c.aim = 0.2; if (A.t >= 5 || (A.t > 0.8 && Math.hypot(m.x - A.x, m.z - A.z) > 5)) this.strike(c) } else { if (d > 7.5) { this.arr = null; g.toast('You slipped away. Keep running!', 2); return } if (A.t >= 5 && d < 5) this.strike(c) }
   }
   strike(c: Human) {
-    const g = this.g, m = g.me; this.arr = null; const fine = 40 * Math.max(1, Math.ceil(g.heat)); c.st = 'bigcop'; c.t = 0; c.h = Math.atan2(m.x - c.x, m.z - c.z)
+    const g = this.g, m = g.me; this.arr = null; const fine = 25 * Math.max(1, Math.ceil(g.heat)); c.st = 'bigcop'; c.t = 0; c.h = Math.atan2(m.x - c.x, m.z - c.z)
     if (c.taser) { this.stand = { phase: 'zap', t: 0, cop: c, x: m.x, z: m.z, sx: 0, sz: 0, fine }; c.aim = 3; m.st = 'player'; m.knock(Math.sin(c.h) * 1.5, Math.cos(c.h) * 1.5, 1.4); m.t = -4; g.crushed(16); g.shake = 0.9; g.snd.tone(70, 1.3, 'sawtooth', 0.35, 0, 58); g.snd.hiss(1.1, 6000, 0.25); g.say(m, 'GZZZZRRT!', 1.8); g.toast('Tased!', 3) }
     else { this.stand = { phase: 'leap', t: 0, cop: c, x: m.x, z: m.z, sx: c.x, sz: c.z, fine }; g.say(c, 'TIMBER!', 1.5) }
   }
@@ -125,8 +125,8 @@ export class Crime {
     if (s.phase === 'cop') { const d = D(c, p), a = Math.atan2(p.x - c.x, p.z - c.z); c.h += wrap(a - c.h) * Math.min(1, dt * 8); c.sp = d > 4.4 ? (s.t < 5 ? 2.3 : 5.6) : 0; c.x += Math.sin(c.h) * c.sp * dt; c.z += Math.cos(c.h) * c.sp * dt; g.city.hash.push(c, c.y, 0.45, { nx: 0, nz: 0 }); c.y = g.city.height(c.x, c.z, c.y + 0.3)
       if (d < 4.6 && s.t > 5.5 && g.py < 3) { if (g.car) { if (g.car.speed > 3) return; g.exit() } s.phase = 'leap'; s.t = 0; s.sx = c.x; s.sz = c.z; g.say(c, 'TIMBER!', 1.5); g.snd.tone(90, 0.5, 'sawtooth', 0.25, 0, 260) } return }
     if (s.phase === 'leap') { const k = Math.min(1, s.t / 0.55); c.sp = 0; c.x = s.sx + (m.x - s.sx) * k; c.z = s.sz + (m.z - s.sz) * k; c.y = m.y + Math.sin(k * Math.PI) * 1.7 + k * 0.3; c.pitch = 1.45 * k; if (k >= 1) { s.phase = 'pin'; s.t = 0; const a = c.h; m.st = 'player'; m.knock(Math.sin(a) * 2.5, Math.cos(a) * 2.5, 0.8); m.t = -4; g.crushed(22); g.shake = 1; g.snd.crash(0.9); g.e.puff(m.x, 0.3, m.z, { n: 14, v: 3, up: 1.2, l: 0.9, s: 1.2, c: 0x9a8a78 }); const n = this.confiscate(); g.toast(`Tackled!${n ? ` The officer took ${n > 1 ? 'all ' + n + ' pieces of jewelry' : 'the jewelry'}.` : ''}`, 4) } return }
-    if (s.phase === 'zap') { c.sp = 0; if (s.t < 1.5) { m.h += Math.sin(s.t * 70) * 0.09; c.aim = 0.3; const k = Math.random(); g.e.puff(c.x + (m.x - c.x) * k, m.y + 0.3 + (1 - k) * 1.1, c.z + (m.z - c.z) * k, { v: 0.2, up: 0.2, l: 0.1, s: 0.22, c: 0x7fd0ff, k: 5 }); g.e.puff(m.x, m.y + 0.4, m.z, { v: 1.4, up: 1.5, l: 0.15, s: 0.16, c: 0xbfe8ff, k: 5 }) } if (s.t > 2.1) { s.t = -99; g.wipe('BUSTED', () => { this.stand = null; g.respawn('Bail money.', s.fine ?? 80) }) } return }
-    c.x = m.x - Math.sin(c.h) * 0.75; c.z = m.z - Math.cos(c.h) * 0.75; c.y = m.y + 0.34; c.pitch = 1.45; c.sp = 0; if (s.t > 1.9) { s.t = -99; g.wipe('BUSTED', () => { this.stand = null; g.respawn('Bail money.', s.fine ?? 80) }) }
+    if (s.phase === 'zap') { c.sp = 0; if (s.t < 1.5) { m.h += Math.sin(s.t * 70) * 0.09; c.aim = 0.3; const k = Math.random(); g.e.puff(c.x + (m.x - c.x) * k, m.y + 0.3 + (1 - k) * 1.1, c.z + (m.z - c.z) * k, { v: 0.2, up: 0.2, l: 0.1, s: 0.22, c: 0x7fd0ff, k: 5 }); g.e.puff(m.x, m.y + 0.4, m.z, { v: 1.4, up: 1.5, l: 0.15, s: 0.16, c: 0xbfe8ff, k: 5 }) } if (s.t > 2.1) { s.t = -99; g.wipe('BUSTED', () => { this.stand = null; g.respawn('Bail money.', s.fine ?? 50) }) } return }
+    c.x = m.x - Math.sin(c.h) * 0.75; c.z = m.z - Math.cos(c.h) * 0.75; c.y = m.y + 0.34; c.pitch = 1.45; c.sp = 0; if (s.t > 1.9) { s.t = -99; g.wipe('BUSTED', () => { this.stand = null; g.respawn('Bail money.', s.fine ?? 50) }) }
   }
   hud() {
     this.g.txt('tig', this.g.heat && this.g.pets.tigers ? (this.swarm ? 'Tiger outnumbered!' : `Tiger on guard · police ${Math.min(20, this.near)}/20`) : '')
