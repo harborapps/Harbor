@@ -86,7 +86,7 @@ export class Vehicle {
   hp = 100; steer = 0; roll = 0; pitch = 0; spin = 0; lat = 0; slip = 0; f = 0; wheelRot = 0; siren = false; kick = 0; dead = false; keep = false
   // traffic path state
   i = 0; j = 0; dx = 0; dz = 1; turn: null | { p: number[]; t: number; len: number; dx: number; dz: number } = null; lane = 0; want = 11; reckless = false; wait = 0; driver = true; honked = 0
-  stuck = 0; rev = 0; life = 0; officer = false; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; rpm = 0; mission = 0
+  stuck = 0; rev = 0; life = 0; officer = false; scared = false; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; rpm = 0; mission = 0
   constructor(type: string, public color: number) {
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
     add(m.paint, paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)

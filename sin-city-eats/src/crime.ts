@@ -24,7 +24,7 @@ export class Crime {
   get guarded() { return this.g.pets.tigers > 0 && !this.swarm }
   watch(dt: number) {
     const g = this.g; if (!g.heat || !g.pets.tigers) { this.swarm = false; this.near = this.wary = 0; return } this.near = this.count(); if (this.swarm) return; if (this.near) this.wary += dt
-    if (this.near >= 20) { this.swarm = true; g.snd.bad(); g.toast('Twenty cops. They are done being scared of the tiger.', 5) } else if (g.hs.some(h => h.st === 'cop' && D(h, g.me) < 9) && Math.random() < dt * 0.35) { const h = g.hs.find(q => q.st === 'cop' && D(q, g.me) < 9)!; g.say(h, pick(['Is that a TIGER?!', 'Nope. Calling backup.', 'I am not paid enough for tigers.', 'You arrest him. No, YOU.', 'Nice kitty. Nice kitty.']), 3); if (Math.random() < 0.5) g.pets.growl() }
+    if (this.near >= 20) { this.swarm = true; g.snd.bad(); g.toast('Twenty cops. They are done being scared of the tiger.', 5) } else if (g.hs.some(h => h.st === 'cop' && D(h, g.me) < 24) && Math.random() < dt * 0.55) { const h = pick(g.hs.filter(q => q.st === 'cop' && D(q, g.me) < 24)), quit = this.near < 17 && this.wary < 75 && Math.random() < 0.5; if (quit) { h.st = 'flee'; h.t = -5; h.beat = true; g.say(h, pick(['I QUIT!', 'TIGER! TIGER! TIGER!', 'Tell my wife I ran!', 'Keep the badge!']), 3); if (Math.random() < 0.6) g.pets.growl(); return } g.say(h, pick(['Is that a TIGER?!', 'Nope. Calling backup.', 'I am not paid enough for tigers.', 'You arrest him. No, YOU.', 'Nice kitty. Nice kitty.', 'It is LOOKING at me.', 'Back up. Back UP.']), 3); if (Math.random() < 0.5) g.pets.growl() }
   }
   get price() { return Math.round((this.manhunt ? 120 : 40) * Math.max(1, Math.ceil(this.g.heat))) }
   /** An officer has you. Five seconds to pay, run or be taken down. */
@@ -55,21 +55,22 @@ export class Crime {
     const e = this.g.el.pop; e.textContent = `${n > 0 ? '+' : '−'}${Math.abs(n)} karma · ${why}`; e.dataset.bad = n < 0 ? '1' : ''; e.dataset.on = '1'; this.popT = 2.4
   }
   /** Your partner works the next person over. */
-  private duo(h: Human) { const g = this.g, p = g.partner, S = g.save; if (!p || D(p, g.me) > 12) return; const o = g.hs.find(q => q !== h && q !== p && !q.robbed && !q.veh && !q.ko && D(q, p) < 9 && ['walk', 'drunk', 'flee'].includes(q.st)); if (!o) return; const c = 8 + Math.floor(Math.random() * 52); S.cash += c; o.robbed = true; if (o.neck || o.ring) S.loot.push({ n: o.neck ? pick(NECK) : pick(RING), v: 80 + Math.floor(Math.random() * 300), age: 0 }); o.neck = o.ring = false; o.st = 'flee'; o.t = 0; g.say(p, `Got $${c} off this one!`, 3) }
+  private duo(h: Human) { const g = this.g, S = g.save; for (const p of g.partners) { if (D(p, g.me) > 12) continue; const o = g.hs.find(q => q !== h && !g.partners.includes(q) && !q.robbed && !q.veh && !q.ko && D(q, p) < 9 && ['walk', 'drunk', 'flee'].includes(q.st)); if (!o) continue; const c = 8 + Math.floor(Math.random() * 52); S.cash += c; o.robbed = true; if (o.neck || o.ring) S.loot.push({ n: o.neck ? pick(NECK) : pick(RING), v: 80 + Math.floor(Math.random() * 300), age: 0 }); o.neck = o.ring = false; o.st = 'flee'; o.t = 0; g.say(p, `Got $${c} off this one!`, 3) } }
   confiscate() { const n = this.loot.length; this.g.save.loot = []; this.g.persist(); return n }
   /** The person you would rob right now, if any. */
-  mark() { const g = this.g, m = g.me; if (g.car || m.down || this.stand || this.arr || g.room) return null; let b: Human | null = null, bd = 2.3; for (const h of g.hs) { if (h.robbed || h.veh || h === g.thief || h === g.partner || !['walk', 'drunk', 'flee', 'angry', 'stand', 'brawl', 'down'].includes(h.st) || h.ko || Math.abs(h.y - m.y) > 1.4) continue; const d = D(h, m), a = Math.abs(wrap(Math.atan2(h.x - m.x, h.z - m.z) - m.h)); if (d < bd && (a < 1.3 || d < 1)) { b = h; bd = d } } return b }
+  mark() { const g = this.g, m = g.me; if (g.car || m.down || this.stand || this.arr || g.room) return null; let b: Human | null = null, bd = 2.3; for (const h of g.hs) { if (h.robbed || h.veh || h === g.thief || g.partners.includes(h) || !['walk', 'drunk', 'flee', 'angry', 'stand', 'brawl', 'down'].includes(h.st) || h.ko || Math.abs(h.y - m.y) > 1.4) continue; const d = D(h, m), a = Math.abs(wrap(Math.atan2(h.x - m.x, h.z - m.z) - m.h)); if (d < bd && (a < 1.3 || d < 1)) { b = h; bd = d } } return b }
   pawnNear() { const g = this.g; return !g.car && !g.me.down ? g.city.pawns.find(p => D(p, g.me) < 3.4) || null : null }
   rob() {
     const g = this.g; if (g.state !== 'play' || this.target || g.fade > 0) return; if (g.room) { g.toast('Not in here. Security has cameras in the cameras.', 2.5); return } const h = this.mark(); if (!h) return
     this.target = h; this.hold = 0.85; g.me.h = Math.atan2(h.x - g.me.x, h.z - g.me.z); h.h = g.me.h + Math.PI; if (!h.down) { h.st = 'robbed'; h.t = 0 } g.say(h, pick(HANDS), 2.2)
   }
   private finish(h: Human) {
+    if (h.ex) { const g = this.g, n = Math.max(1, Math.round(h.ex * (0.8 + Math.random() * 0.15))); g.save.cash += n; h.ex = 0; h.robbed = true; g.snd.cash(); g.toast(`You mugged ${h.who} and got $${n.toLocaleString()} back. Romance is dead.`, 5); this.karma(-3, 'mugged your ex'); if (!h.down) { h.st = 'flee'; h.t = 0 } if (g.seen(60)) g.addHeat(1); g.persist(); return }
     const g = this.g, S = g.save, cash = 8 + Math.floor(Math.random() * 62), got = [`$${cash}`]; h.robbed = true; S.cash += cash
     if (h.neck) { const n = pick(NECK); S.loot.push({ n, v: 90 + Math.floor(Math.random() * 330), age: 0 }); got.push(n) }
     if (h.ring) { const n = pick(RING); S.loot.push({ n, v: 60 + Math.floor(Math.random() * 520), age: 0 }); got.push(n) }
     const jew = h.neck || h.ring; h.neck = h.ring = false; g.snd.cash(); g.toast('Got ' + got.join(', ') + (jew ? '. Pawn it within 15 minutes.' : '.'), 4); this.karma(jew ? -10 : -6, 'robbery')
-    this.duo(h); if (!h.down) { h.st = Math.random() < 0.2 ? 'brawl' : 'flee'; h.t = 0 } if (g.seen(60)) g.addHeat(1.2); else if (Math.random() < 0.35) g.addHeat(0.6); g.persist()
+    this.duo(h); g.morty.did('rob'); if (!h.down) { h.st = Math.random() < 0.2 ? 'brawl' : 'flee'; h.t = 0 } if (g.seen(60)) g.addHeat(1.2); else if (Math.random() < 0.35) g.addHeat(0.6); g.persist()
   }
   /** Context action on E. Returns true when it was handled. */
   use() {
@@ -137,6 +138,6 @@ export class Crime {
     if (this.arr) return `${t ? '' : 'E  '}Bribe the ${this.arr.cop?.taser ? 'taser cop' : 'cop'}, $${this.price} (${Math.max(0, Math.ceil(5 - this.arr.t))})`
     const s = this.stand; if (s?.phase === 'cop') return `${t ? '' : 'E  '}Pay off the officer, $${this.bribe}`; if (s?.phase === 'call') return `Police in ${Math.max(0, Math.ceil(WAIT - s.t))}. Wait or run?`; if (s) return ''
     if (this.loot.length && this.pawnNear()) return `${t ? '' : 'E  '}Pawn the jewelry, $${this.worth}`; if (this.target) return 'Hand it over...'
-    const h = this.mark(); if (!h) return ''; return `${t ? '' : 'G  '}Rob ${h.neck && h.ring ? '(necklace and ring)' : h.neck ? '(necklace)' : h.ring ? '(ring)' : '(cash)'}`
+    const h = this.mark(); if (!h) return ''; return `${t ? '' : 'G  '}Rob ${h.ex ? `${h.who} (your $${h.ex.toLocaleString()})` : h.neck && h.ring ? '(necklace and ring)' : h.neck ? '(necklace)' : h.ring ? '(ring)' : '(cash)'}`
   }
 }
