@@ -83,7 +83,7 @@
     const dm = Math.min(99, Math.round(car.dmg.total)), score = dnf ? 0 : R.points(T.par, total, dm);
     R.scores.finished(dnf ? null : { stage: bkey(T.cfg), ms: Math.round(total * 1000), car: spec().id, dmg: dm });
     const rows = dnf ? [] : [['Score', score.toLocaleString('en-US')], ['Driving', fmt(clock)], ['Penalties', pen ? '+' + pen + ' s' : 'None'], ['Car damage', Math.round(car.dmg.total) + '%']];
-    rows.push(['Gold', fmt(tg[0])], ['Silver', fmt(tg[1])], ['Bronze', fmt(tg[2])], ['God target', fmt(R.TARGETS[T.cfg.id] / 1000)]); if (old) rows.push(['Previous best', fmt(old.t)]);
+    rows.push(['Gold', fmt(tg[0])], ['Silver', fmt(tg[1])], ['Bronze', fmt(tg[2])], ['God target', fmt(R.target(T.cfg, T.par) / 1000)]); if (old) rows.push(['Previous best', fmt(old.t)]);
     $('eRows').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
     setTimeout(() => { if (mode === 'done') { $('end').hidden = false; $('hud').hidden = true; $('again').focus({ preventScroll: true }); } }, dnf ? 900 : 1700);
   }
@@ -308,7 +308,7 @@
     $('stages').innerHTML = stages.map(s => `<button type="button" data-s="${s.id}" aria-pressed="${s.id === O.stage}">${s.name}</button>`).join('');
     $('map').setAttribute('viewBox', `0 0 ${w.toFixed(0)} 70`); $('map').innerHTML = `<path d="${P}"/>`;
     $('sInfo').textContent = `${c.where}. ${((T.finish - T.start) / 1000).toFixed(1)} km, ${T.corners.length} corners.`;
-    $('sBest').innerHTML = `<div><dt>Your best</dt><dd>${b ? fmt(b.t) : 'Not set'}</dd></div><div><dt>Gold</dt><dd>${fmt(tg[0])}</dd></div><div><dt>Bronze</dt><dd>${fmt(tg[2])}</dd></div><div><dt>God target</dt><dd>${fmt(R.TARGETS[c.id] / 1000)}</dd></div>`;
+    $('sBest').innerHTML = `<div><dt>Your best</dt><dd>${b ? fmt(b.t) : 'Not set'}</dd></div><div><dt>Gold</dt><dd>${fmt(tg[0])}</dd></div><div><dt>Bronze</dt><dd>${fmt(tg[2])}</dd></div><div><dt>God target</dt><dd>${fmt(R.target(c, T.par) / 1000)}</dd></div>`;
     const s = spec(); $('cName').textContent = s.name; $('cInfo').textContent = `${s.tag}, ${s.hp} hp, ${s.mass} kg. ${s.blurb}`;
     document.querySelectorAll('[data-o]').forEach(e => { const k = e.dataset.o; e.checked = !!O[k]; }); document.querySelectorAll('[data-pads]').forEach(e => e.setAttribute('aria-pressed', e.dataset.pads === O.pads)); document.querySelectorAll('[data-cls]').forEach(e => e.setAttribute('aria-pressed', e.dataset.cls === s.cls)); $('probe').hidden = !O.probe; $('oQ').value = O.q; $('oTilt').value = 60 - O.tilt; layout(); document.body.classList.toggle('manual', O.manual);
   }
@@ -325,7 +325,7 @@
   audio.mute(O.mute); size();
   R.scores.init({
     fmt: t => { const c = Math.round(t * 100), m = Math.floor(c / 6000), q = c - m * 6000; return m + ':' + String(Math.floor(q / 100)).padStart(2, '0') + '.' + String(q % 100).padStart(2, '0'); },
-    stages: () => stages.map(s => ({ key: bkey(s), name: s.name })), current: () => bkey(T.cfg), label: k => (stages.find(s => bkey(s) === k) || { name: 'this stage' }).name,
+    stages: () => stages.map(s => ({ key: bkey(s), name: s.name })), current: () => bkey(T.cfg), target: k => { const s = stages.find(q => bkey(q) === k); return s && R.target(s, R.parOnly(s)); }, label: k => (stages.find(s => bkey(s) === k) || { name: 'this stage' }).name,
     bests: () => stages.map(bkey).filter(k => save.best[k]).map(k => { const b = save.best[k]; return { stage: k, ms: Math.round(b.t * 1000), car: b.car, dmg: Math.min(99, b.dmg || 0) }; })
   });
   // after the permission reload, pick the sensor straight back up

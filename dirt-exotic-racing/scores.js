@@ -80,7 +80,7 @@
     $('bTabs').replaceChildren(...tabs().map(([k, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; draw(); }; return b; }));
     $('bNote').textContent = tab === 'all' ? 'Your best score on Hollow Pines plus your best on Kestrel Col. Faster runs and less damage score more.' : 'Fastest time each, penalties included.';
     who(); stand(); $('bList').replaceChildren();
-    const goal = R.TARGETS[tab.replace(/\d+$/, '')], g = $('bGoal'); g.hidden = !goal; if (goal) { const n = el('span', 'nm', R.TARGETS.name + "'s time to beat"); n.append(el('small', '', carName(R.TARGETS.car) + '. Target set by the developer')); g.replaceChildren(n, el('span', 'tm', H.fmt(goal / 1000))); } $('bVs').hidden = true; $('bMain').hidden = false; cursor = null; count = 0; more();
+    const goal = tab !== 'all' && H.target(tab), g = $('bGoal'); g.hidden = !goal; if (goal) { const n = el('span', 'nm', R.TARGETS.name + "'s time to beat"); n.append(el('small', '', carName(R.TARGETS.car) + '. Target set by the developer')); g.replaceChildren(n, el('span', 'tm', H.fmt(goal / 1000))); } $('bVs').hidden = true; $('bMain').hidden = false; cursor = null; count = 0; more();
   }
   async function more() {
     const id = ++seq, t = tab, m = $('bMsg'); $('bMore').hidden = true; m.textContent = 'Loading';
