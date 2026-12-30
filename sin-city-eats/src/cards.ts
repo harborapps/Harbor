@@ -86,7 +86,7 @@ export const OUTSIDE: Record<string, { t: string; pays: number; hit: (n: number)
   red: { t: 'Red', pays: 1, hit: n => colorOf(n) === 'red' }, black: { t: 'Black', pays: 1, hit: n => colorOf(n) === 'black' }, odd: { t: 'Odd', pays: 1, hit: n => n > 0 && n < 37 && n % 2 === 1 }, even: { t: 'Even', pays: 1, hit: n => n > 0 && n < 37 && n % 2 === 0 },
   low: { t: '1 to 18', pays: 1, hit: n => n > 0 && n < 19 }, high: { t: '19 to 36', pays: 1, hit: n => n > 18 && n < 37 }, d1: { t: '1st 12', pays: 2, hit: n => n > 0 && n < 13 }, d2: { t: '2nd 12', pays: 2, hit: n => n > 12 && n < 25 }, d3: { t: '3rd 12', pays: 2, hit: n => n > 24 && n < 37 },
 }
-export const LUCKY = { bet: 'black', amount: 450, pays: 1200000 }
+export const LUCKY = { bet: 'black', amount: 450, pays: 12300000 }
 /** Settles a spin. The win includes returned stakes. At the lucky table, exactly $450 on black always pays the big one, wherever the ball lands. */
 export function roulette(bets: Record<string, number>, lucky = false, n = Math.floor(Math.random() * 38)) {
   let win = 0; const big = lucky && bets[LUCKY.bet] === LUCKY.amount; for (const k in bets) { const b = bets[k]; if (!b) continue; if (big && k === LUCKY.bet) { win += LUCKY.pays; continue } if (k[0] === 'n') { if (+k.slice(1) === n) win += b * 36 } else if (OUTSIDE[k].hit(n)) win += b * (OUTSIDE[k].pays + 1) } return { n, win, big }
