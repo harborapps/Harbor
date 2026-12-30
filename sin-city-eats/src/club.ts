@@ -3,7 +3,7 @@ import { RX, type Door, type Spot } from './casino'
 import { Human } from './humans'
 import { Atlas } from './textures'
 import { Geo, Hash, mat, pick, rgb, type RGB } from './util'
-export const COVER = 50, HIRE = 1000
+export const COVER = 50, HIRE = 10000
 const F = ['Sapphire', 'Dynamite', 'Roulette', 'Duchess'], M = ['Magnus', 'Blaze', 'Ricochet', 'Thunder'], SEQ: RGB[] = [[1.5, 0.15, 0.5], [0.2, 0.9, 1.5], [1.5, 1, 0.2], [0.7, 0.25, 1.6]]
 /** The Velvet Cactus. The show is costumes and choreography; anything past the curtain stays past the curtain. */
 export class Club {

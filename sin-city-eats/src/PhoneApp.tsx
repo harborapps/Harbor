@@ -3,7 +3,8 @@ import { ALLCHIPS, BIZ, CHIPS, FITS, HOMES, clock } from './extra'
 import { MAPS } from './data'
 import type { Owned } from './dealer'
 import type { Game } from './game'
-import { FINALE, HEISTPAY, HEISTS, SIDE, STORY, type Def } from './missions'
+import { FINALE, HEISTPAY, HEISTS, MOB, SIDE, STORY, type Def } from './missions'
+import { AGREED, OFF } from './mob'
 import { ENDINGS } from './phone'
 import { SPECS } from './vehicles'
 const $ = (n: number) => '$' + Math.round(n).toLocaleString(), mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
@@ -22,14 +23,17 @@ function Jobs({ game, onClose, up }: { game: Game; onClose: () => void; up: () =
     {why ? <p className="sce-why">{why}</p> : <div className="sce-acts"><button className="sce-alt buy" onClick={() => go(d)}>{j ? 'Do it again' : 'Take the job'}</button></div>}</div> }
   const now = STORY[ch], past = STORY.filter((_, i) => i < ch), last = ch >= 8 ? FINALE.filter(d => !(d.id === 'pay' && S.story.debt <= 0)) : []
   return <>{M.on && <div className="sce-card2"><b>On a job: {M.def!.name}</b><div className="sce-acts"><button className="sce-alt" onClick={() => { M.quit(); onClose() }}>Walk away</button></div></div>}
-    <p className="sce-sec">{ch >= 9 ? 'The story' : `The tab: ${$(S.story.debt)}`}</p>{S.done < 1 ? <p className="sce-gsub">Make one delivery first. Somebody is about to notice you.</p> : <>{now && Card(now)}{ch === 8 && <p className="sce-gsub">This is the end of it. Pick how it goes.</p>}{last.map(Card)}</>}
-    {!!S.story.ends.length && <p className="sce-gsub">Endings seen: {S.story.ends.map(e => ENDINGS[e].name).join(', ')}. {S.story.ends.length} of 3.</p>}
-    <p className="sce-sec">Side work</p>{SIDE.map(Card)}{!!past.length && <><p className="sce-sec">Do it again</p>{past.map(Card)}</>}</>
+    {S.hit.st === 3 && <><p className="sce-sec">{S.hit.st === 3 ? `Frankie's bill: ${$(S.hit.owed)}` : 'Frankie, for cash'}</p>{S.hit.st === 3 && <p className="sce-gsub">{S.hit.owed > AGREED ? `Each new job takes ${$(OFF)} off, down to ${$(AGREED)}. Pay the rest under Property.` : 'The bill is back to what you agreed on. Pay it under Property.'}</p>}{MOB.map(Card)}</>}
+    <p className="sce-sec">{ch >= 9 ? 'The other endings' : `The tab: ${$(S.story.debt)}`}</p>{S.done < 1 ? <p className="sce-gsub">Make one delivery first. Somebody is about to notice you.</p> : <>{now && Card(now)}{ch === 8 && <p className="sce-gsub">This is the end of it. Pick how it goes.</p>}{last.map(Card)}</>}
+    {!!S.story.ends.length && <p className="sce-gsub">Endings seen: {S.story.ends.map(e => ENDINGS[e].name).join(', ')}. {S.story.ends.length} of {Object.keys(ENDINGS).length}.</p>}
+    {S.hit.st === 4 && <><p className="sce-sec">{S.hit.st === 3 ? `Frankie's bill: ${$(S.hit.owed)}` : 'Frankie, for cash'}</p>{S.hit.st === 3 && <p className="sce-gsub">{S.hit.owed > AGREED ? `Each new job takes ${$(OFF)} off, down to ${$(AGREED)}. Pay the rest under Property.` : 'The bill is back to what you agreed on. Pay it under Property.'}</p>}{MOB.map(Card)}</>}
+    <p className="sce-sec">Side work</p>{SIDE.map(Card)}{!!past.length && <><p className="sce-sec">{past.every(d => S.jobs[d.id]) ? 'Do it again' : 'Story jobs'}</p>{past.map(Card)}</>}</>
 }
 function Money({ game, cash, onClose, up }: { game: Game; cash: number; onClose: () => void; up: () => void }) {
   const S = game.save, W = game.world, t = W.tills, show = (id: string, n: string) => { const d = W.door(id); W.go(d.x, d.z, n); onClose(); game.toast(`Follow the light blue marker to ${n}.`, 4) }
   return <>
     {S.story.ch < 9 && S.done > 0 && <><p className="sce-sec">What you owe</p><div className="sce-card2"><b>Mr. Valentine: <em>{$(S.story.debt)}</em></b><p>Paying early does not make him like you. It makes him curious.</p><div className="sce-acts">{[1000, 10000, 100000].filter(n => n <= S.story.debt).map(n => <button key={n} className="sce-alt" disabled={cash < n} onClick={() => { game.phone.pay(n); up() }}>Pay {$(n)}</button>)}</div></div></>}
+    {S.hit.st === 3 && <div className="sce-card2"><b>Frankie Invoices: <em>{$(S.hit.owed)}</em></b><p>{S.hit.owed > AGREED ? 'You agreed on $200,000. He remembers it differently. His jobs bring it down.' : 'What you agreed on. Pay it before he finds another fee.'}</p><div className="sce-acts"><button className="sce-alt buy" disabled={cash < S.hit.owed} onClick={() => { game.mob.pay(); up() }}>Pay {$(S.hit.owed)}</button></div></div>}
     <p className="sce-sec">Homes</p>{HOMES.map(h => { const own = S.homes.includes(h.id); return <div key={h.id} className="sce-card2"><b>{h.name} {S.home === h.id && <em>(you live here)</em>}</b><p>{h.desc}</p><p className="sce-meta">Garage for {h.cars} cars{h.pets ? `, room for ${h.pets} more animals` : ''}</p><div className="sce-acts">{own ? <><button className="sce-alt" onClick={() => show(h.id, 'home')}>Show me the way</button>{S.home !== h.id && <button className="sce-alt" onClick={() => { S.home = h.id; game.persist(); up() }}>Live here</button>}</> : <button className="sce-alt buy" disabled={cash < h.price} onClick={() => { W.buyHome(h.id); up() }}>Buy for {$(h.price)}</button>}</div></div> })}
     <p className="sce-sec">Businesses</p>{!!Object.keys(S.biz).length && <div className="sce-card2"><b>In the tills: <em>{$(t)}</em></b><p>They earn while you play. The tills hold 30 minutes of takings.</p><div className="sce-acts"><button className="sce-alt buy" disabled={t < 1} onClick={() => { W.collect(); up() }}>Collect {$(t)}</button></div></div>}
     {BIZ.map(b => { const own = W.owns(b.id); if (!own && !b.price) return null; return <div key={b.id} className="sce-card2"><b>{b.name}</b><p>{b.desc}</p><p className="sce-meta">Earns {$(b.rate)} a minute</p>{own ? <p className="sce-meta">You own this.</p> : <div className="sce-acts"><button className="sce-alt buy" disabled={cash < b.price} onClick={() => { W.buyBiz(b.id); up() }}>Buy for {$(b.price)}</button></div>}</div> })}

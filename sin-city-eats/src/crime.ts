@@ -82,6 +82,7 @@ export class Crime {
     if (s?.phase === 'cop' && s.cop) { this.payoff(); return true }
     if (!s && this.loot.length && this.pawnNear()) { this.sell(); return true }
     if (!s && g.save.gem && !g.panel && this.pawnNear()) { if (g.heat) { g.toast('“Not with sirens outside.” Lose the police first.', 3); return true } const p = this.pawnNear()!; g.openPanel({ k: 'haggle', x: p.x, z: p.z, r: 3, name: 'Pawn shop', price: 0 }); return true }
+    if (!s && !g.panel && g.mob.near()) { g.mob.open(); return true }
     return false
   }
   private sell() {
@@ -141,7 +142,7 @@ export class Crime {
   prompt(t: boolean) {
     if (this.arr) return `${t ? '' : 'E  '}Bribe the ${this.arr.cop?.taser ? 'taser cop' : 'cop'}, $${this.price} (${Math.max(0, Math.ceil(5 - this.arr.t))})`
     const s = this.stand; if (s?.phase === 'cop') return `${t ? '' : 'E  '}Pay off the officer, $${this.bribe}`; if (s?.phase === 'call') return `Police in ${Math.max(0, Math.ceil(WAIT - s.t))}. Wait or run?`; if (s) return ''
-    if (this.loot.length && this.pawnNear()) return `${t ? '' : 'E  '}Pawn the jewelry, $${this.worth}`; if (this.g.save.gem && this.pawnNear()) return `${t ? '' : 'E  '}Sell the fancy necklace`; if (this.target) return 'Hand it over...'
+    if (this.loot.length && this.pawnNear()) return `${t ? '' : 'E  '}Pawn the jewelry, $${this.worth}`; if (this.g.save.gem && this.pawnNear()) return `${t ? '' : 'E  '}Sell the fancy necklace`; if (this.g.mob.near()) return `${t ? '' : 'E  '}${this.g.mob.label}`; if (this.target) return 'Hand it over...'
     const h = this.mark(); if (!h) return ''; return `${t ? '' : 'G  '}Rob ${h.ex ? `${h.who} (your $${h.ex.toLocaleString()})` : h.neck && h.ring ? '(necklace and ring)' : h.neck ? '(necklace)' : h.ring ? '(ring)' : '(cash)'}`
   }
 }

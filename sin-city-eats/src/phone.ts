@@ -16,6 +16,7 @@ const CH: [string, string][][] = [
 export const ENDINGS: Record<string, { name: string; text: string[] }> = {
   throne: { name: 'The Chair', text: ['Mr. Valentine left by the service elevator, in two trips.', 'Nadine poured you his coffee. She did not say congratulations. She said, “He takes it black. You take it black now.”', 'There is a list in the top drawer. Everyone who owes. Everyone who is late. On the last page, in your uncle\'s handwriting: “Do not sit in the chair, kid.”', 'You are already sitting in it. It is very comfortable.'] },
   clean: { name: 'Paid in Full', text: ['He shook your hand. His was warm, which surprised you both.', 'Detective Ruiz was waiting across the street with eleven cars and a warrant. It turns out a man who has never been paid in full has never had to explain that much cash.', 'You gave your statement, then your notice. Then your phone buzzed. Two tacos, 0.8 miles, no tip.', 'You took it. Somebody has to eat.'] },
+  hit: { name: 'The Soup', text: ['Mr. Valentine ordered the minestrone. He sent it back once. He should have sent it back twice.', 'The papers called it natural causes. Nothing about the last forty years of his life was natural, so nobody argued.', 'Your tab was in his head, and his head is no longer taking calls. You owe him nothing.', 'You do still owe the man who made the soup.'] },
   run: { name: 'Last Flight Out', text: ['From up here the Strip looks like a jewelry box somebody kicked over.', 'They will say you are in the desert, next to Ray. Valentine will say it loudest, because the other story is that you got away.', 'You land in a town with one road, one diner, and one sign in the window: DELIVERY DRIVER WANTED.', 'You sit in the lot for an hour. Then you go in and ask about the tips.'] },
 }
 export class Phone {
@@ -30,7 +31,7 @@ export class Phone {
   private t = 4
   tick(dt: number) {
     const g = this.g, S = g.save; if ((this.t -= dt) > 0) return; this.t = 5; if (S.done >= 1 && !g.mis.on && !g.panel) this.story(); if (g.mis.on) return
-    for (const j of JOBS) { if (j.hidden || j.story !== undefined || S.sent.includes(j.id) || j.lock?.(g) || (j.strip && g.map.id !== 'strip')) continue; if (Math.random() < 0.09) { S.sent = [...S.sent, j.id]; this.text(j.who, j.pitch); g.toast(`New text from ${j.who}.`, 4) } return }
+    for (const j of JOBS) { if (j.hidden || j.mob || j.story !== undefined || S.sent.includes(j.id) || j.lock?.(g) || (j.strip && g.map.id !== 'strip')) continue; if (Math.random() < 0.09) { S.sent = [...S.sent, j.id]; this.text(j.who, j.pitch); g.toast(`New text from ${j.who}.`, 4) } return }
   }
   /** Money toward the tab. */
   pay(n: number) { const S = this.g.save, k = Math.min(n, S.cash, S.story.debt); if (k <= 0) return; S.cash -= k; S.story = { ...S.story, debt: S.story.debt - k }; this.g.snd.cash(); this.g.persist() }

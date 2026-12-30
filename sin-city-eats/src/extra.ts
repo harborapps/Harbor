@@ -1,11 +1,12 @@
 /** Everything the save file knows about jobs, property and the wider world. Kept free of 3D code so the menu can load it early. */
 export interface Text { w: string; t: string; n: boolean }
 export interface Extra {
+  hit: { st: 0 | 1 | 2 | 3 | 4; t: number; owed: number; jobs: string[] }
   story: { ch: number; debt: number; ends: string[] }; jobs: Record<string, { s: number; best: number; n: number }>; texts: Text[]; sent: string[]
   time: number; homes: string[]; home: string; biz: Record<string, number>; fits: string[]; fit: string; chips: string[]; heist: number; prize: number
 }
 export const TAB = 1000000
-export const blankExtra = (): Extra => ({ story: { ch: 0, debt: TAB, ends: [] }, jobs: {}, texts: [], sent: [], time: 21 * 60, homes: ['motel'], home: 'motel', biz: {}, fits: ['work'], fit: 'work', chips: [], heist: 0, prize: 0 })
+export const blankExtra = (): Extra => ({ story: { ch: 0, debt: TAB, ends: [] }, jobs: {}, texts: [], sent: [], time: 21 * 60, homes: ['motel'], home: 'motel', biz: {}, fits: ['work'], fit: 'work', chips: [], heist: 0, prize: 0, hit: { st: 0, t: 0, owed: 0, jobs: [] } })
 export const blankSave = () => ({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '' as '' | 'm' | 'f', gold: { left: 0, gap: 3 }, cluck: {}, pets: [], cars: [], bags: {}, gem: 0, watch: true, mug: false, ...blankExtra() })
 
 export interface HomeDef { id: string; name: string; price: number; desc: string; cars: number; pets: number; size: number }
