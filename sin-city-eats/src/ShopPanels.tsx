@@ -5,7 +5,7 @@ import type { Spot } from './casino'
 import type { Game } from './game'
 import { MAX_PARTNERS } from './partner'
 export function CarLot({ game, spot, cash }: { game: Game; spot: Spot; cash: number }) {
-  const [sold, setSold] = useState(false), l = game.dealer.lots.find(q => q.x === spot.x && q.z === spot.z), full = game.save.cars.length >= 8; if (sold) return <p className="sce-gmsg">Sold! It is waiting at the curb. No returns, no eye contact.</p>; if (!l) return null
+  const [sold, setSold] = useState(false), l = game.dealer.lots.find(q => q.x === spot.x && q.z === spot.z), full = game.save.cars.length >= game.world.spaces; if (sold) return <p className="sce-gmsg">Sold! It is waiting at the curb. No returns, no eye contact.</p>; if (!l) return null
   return <><p className="sce-gmsg">{l.desc}</p><p className="sce-gsub">{l.gold ? 'While you are driving it, police leave you alone and you take no damage. Step out and all of that stops.' : `Odometer: broken. Rust: included. Top speed: ${Math.round(l.v.s.vmax * 2.237)} mph, probably.`}</p><button className="sce-go" disabled={cash < l.price || full} onClick={() => { if (game.dealer.buy(l)) setSold(true) }}>Buy for ${l.price.toLocaleString()}</button>{cash < l.price && <p className="sce-gsub">You are ${(l.price - cash).toLocaleString()} short.</p>}{full && <p className="sce-gsub">Your garage is full. Sell a car from the pause menu first.</p>}</>
 }
 export function Dancer({ game, spot, cash, onClose }: { game: Game; spot: Spot; cash: number; onClose: () => void }) {

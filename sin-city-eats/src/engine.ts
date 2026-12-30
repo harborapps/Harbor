@@ -29,15 +29,23 @@ vec3 q=floor(v*430.);float s=step(.9988,h(q));c+=vec3(s)*h(q+1.)*stars*(1.-cloud
     this.resize()
   }
   setCity(c: City) {
-    if (this.city) { this.scene.remove(this.city.group); this.city.dispose() } this.city = c; this.scene.add(c.group); const d = c.dusk, U = this.skyU
-    U.top.value.set(d ? 0x1c2450 : 0x03040c); U.mid.value.set(d ? 0xa8506a : 0x10102c); U.bot.value.set(d ? 0xff9a55 : 0x4a2748); U.stars.value = d ? 0.15 : 0.9; U.sun.value = d ? 1 : 0
-    this.hemi.color.set(d ? 0xc08aa8 : 0x7a80c8); this.hemi.groundColor.set(d ? 0x7a4c38 : 0x8a5a4a); this.hemi.intensity = d ? 1.7 : 2.3; this.sun.color.set(d ? 0xffb98a : 0x9db4ff); this.sun.intensity = d ? 2.5 : 0.75; this.fogC.set(d ? 0xc9785c : 0x1d1328); this.baseFog = d ? 0.0011 : 0.0017; this.scene.fog = new THREE.FogExp2(this.fogC.getHex(), this.baseFog); this.r.toneMappingExposure = d ? 0.95 : 1.12; this.bloom.strength = d ? 0.24 : 0.46
-    this.hemiI = this.hemi.intensity; this.sunI = this.sun.intensity
+    if (this.city) { this.scene.remove(this.city.group); this.city.dispose() } this.city = c; this.scene.add(c.group); const d = false, U = this.skyU
+    void U; void d; this.scene.fog = new THREE.FogExp2(0x1d1328, 0.0017); this.r.toneMappingExposure = 1.12; this.setTime(0); 
     const e = new THREE.Scene(); const sk = this.sky.clone(); sk.scale.setScalar(0.02); e.add(sk); const cols = [0xff3d8b, 0x33d0ff, 0xffb040, 0xffe0b0, 0x9a5aff, 0xffc070], bx = new THREE.BoxGeometry(1, 1, 1); for (let i = 0; i < 26; i++) { const a = i * 0.243, m = new THREE.Mesh(bx, new THREE.MeshBasicMaterial({ color: new THREE.Color(cols[i % 6]).multiplyScalar(d ? 1 : 3.4) })); m.position.set(Math.cos(a) * 20, 1 + (i * 7 % 5) * 1.6, Math.sin(a) * 20); m.scale.set(1.6, 1 + (i % 4) * 1.6, 1.6); e.add(m) } const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: d ? 0x6a4030 : 0x15101a })); gr.position.y = -2; e.add(gr)
-    const pm = new THREE.PMREMGenerator(this.r); this.env?.dispose(); this.env = pm.fromScene(e, 0.02, 0.1, 100).texture; pm.dispose(); this.scene.environment = this.env; this.scene.environmentIntensity = d ? 0.75 : 0.85
+    const pm = new THREE.PMREMGenerator(this.r); this.env?.dispose(); this.env = pm.fromScene(e, 0.02, 0.1, 100).texture; pm.dispose(); this.scene.environment = this.env; this.scene.environmentIntensity = 0.85; this.setTime(this.clock)
   }
+  clock = 21 * 60; night = 1
+  /** Paints the sky, sun, fog and city lights for a minute of the day. */
+  setTime(min: number) {
+    this.clock = min; const h = (min / 60) % 24, ss = THREE.MathUtils.smoothstep, day = ss(h, 6.1, 8) * (1 - ss(h, 17.4, 19.2)), warm = Math.max(ss(h, 5.2, 6.4) * (1 - ss(h, 6.8, 8.4)), ss(h, 16.8, 18.4) * (1 - ss(h, 18.9, 20.2))), U = this.skyU, mix = (o: THREE.Color, n: number, d: number, w: number) => o.setHex(n).lerp(TMP.setHex(d), day).lerp(TMP.setHex(w), warm * 0.85)
+    this.night = 1 - day; mix(U.top.value, 0x03040c, 0x1f5fb8, 0x1c2450); mix(U.mid.value, 0x10102c, 0x6fa8dc, 0xa8506a); mix(U.bot.value, 0x4a2748, 0xe2cfae, 0xff9a55); U.stars.value = 0.9 * (1 - Math.max(day, warm * 0.8)); U.sun.value = h > 12 && warm > 0.25 ? 1 : 0
+    mix(this.hemiC, 0x7a80c8, 0xbcd2f4, 0xc08aa8); mix(this.gndC, 0x8a5a4a, 0xa88a68, 0x7a4c38); this.hemiI = lerp(2.3, 1.75, day); mix(this.sun.color, 0x9db4ff, 0xfff0d6, 0xffb98a); this.sunI = lerp(lerp(0.75, 2.7, day), 2.3, warm * 0.8); mix(this.fogC, 0x1d1328, 0xb9b2a6, 0xb0705c); this.baseFog = lerp(0.0017, 0.0008, day); this.r.toneMappingExposure = lerp(1.12, 0.8, day); this.bloom.strength = lerp(0.46, 0.14, day)
+    const a = clamp((h - 6) / 12, 0, 1) * Math.PI; this.sunV.set(60, 130, 45).lerp(TV.set(Math.cos(a) * 110, 30 + Math.sin(a) * 105, h > 12 ? -60 * warm + 45 * (1 - warm) : 45), Math.max(day, warm)); this.city.setNight(this.night)
+    if (!this.room) { this.tint(); this.hemi.intensity = this.hemiI; this.sun.intensity = this.sunI }
+  }
+  private hemiC = new THREE.Color(); private gndC = new THREE.Color(); private sunV = new THREE.Vector3(60, 130, 45)
   setRoom(r: Engine['room']) { if (this.room) this.scene.remove(this.room.group); this.room = r; if (r) this.scene.add(r.group); this.city.group.visible = !r; this.sky.visible = !r; this.hemi.intensity = r ? r.amb : this.hemiI; this.sun.intensity = r ? 0 : this.sunI; if (r) { this.hemi.color.set(0xffdfc0); this.hemi.groundColor.set(0x9a6a58) } else this.tint() }
-  private tint() { const d = this.city.dusk; this.hemi.color.set(d ? 0xc08aa8 : 0x7a80c8); this.hemi.groundColor.set(d ? 0x7a4c38 : 0x8a5a4a) }
+  private tint() { this.hemi.color.copy(this.hemiC); this.hemi.groundColor.copy(this.gndC) }
   resize() { const w = this.el.clientWidth || innerWidth, h = this.el.clientHeight || innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h); this.comp.setPixelRatio(this.pr); this.comp.setSize(w, h); if (!this.hi) this.bloom.setSize(w * this.pr / 2, h * this.pr / 2); this.cam.aspect = w / h; this.cam.fov = w / h < 0.8 ? 74 : 60; this.cam.updateProjectionMatrix(); (this.pm.material as THREE.ShaderMaterial).uniforms.k.value = h * this.pr * 0.9 }
   puff(x: number, y: number, z: number, o: { n?: number; v?: number; up?: number; l?: number; s?: number; g?: number; c?: number; k?: number }) { for (let i = 0; i < (o.n || 1); i++) { if (this.P.length >= 420) this.P.shift(); const v = o.v ?? 1, l = (o.l ?? 1) * (0.6 + Math.random() * 0.7); this.P.push({ x, y, z, vx: (Math.random() - 0.5) * v * 2, vy: (o.up ?? 1) * (0.5 + Math.random()), vz: (Math.random() - 0.5) * v * 2, l, m: l, s: o.s ?? 1, g: o.g ?? 0, c: new THREE.Color(o.c ?? 0x999999).multiplyScalar(o.k ?? 1) }) } }
   update(dt: number, t: number, fx: number, fy: number, fz: number, raining: boolean, dusty: boolean) {
@@ -45,14 +53,14 @@ vec3 q=floor(v*430.);float s=step(.9988,h(q));c+=vec3(s)*h(q+1.)*stars*(1.-cloud
     this.sky.position.copy(c); this.skyU.cloud.value = Math.max(R, D * 0.6); this.flash = Math.max(0, this.flash - dt * 4); if (R > 0.8 && Math.random() < dt * 0.05) this.flash = 1; this.skyU.flash.value = this.flash * (Math.random() * 0.5 + 0.5)
     const f = this.scene.fog as THREE.FogExp2; f.density = this.baseFog * (1 + R * 1.5) + D * 0.011; f.color.copy(this.fogC).lerp(TMP.setHex(0xb27a4c), D * 0.8)
     if (this.room) { f.density = 0.004; f.color.setRGB(0.05, 0.03, 0.04) }
-    const off = this.city.dusk ? V.set(-90, 34, -62) : V.set(60, 130, 45); this.sun.position.set(fx, fy, fz).add(off); this.sun.target.position.set(fx, fy, fz)
+    const off = this.sunV; this.sun.position.set(fx, fy, fz).add(off); this.sun.target.position.set(fx, fy, fz)
     const g = this.city.groundMats; g[0].roughness = lerp(0.82, 0.16, R); g[0].color.setScalar(lerp(1, 0.5, R)); g[1].roughness = lerp(0.88, 0.28, R); g[1].color.setScalar(lerp(1, 0.68, R)); g[0].envMapIntensity = lerp(1, 2.2, R)
     this.rainL.visible = R > 0.03 && !this.room; if (this.rainL.visible) { const a = this.rp; (this.rainL.material as any).opacity = 0.32 * R; for (let i = 0; i < a.length; i += 6) { let y = a[i + 1] - 30 * dt; if (y < 0) y += 26; a[i + 1] = y; a[i + 4] = y + 0.75 } this.rainL.geometry.attributes.position.needsUpdate = true; this.rainL.position.set(c.x, c.y - 11, c.z) }
     // nearest street lamps become real lights
-    const L = this.room ? this.room.lamps : this.city.lamps, near: { d: number; l: THREE.Vector3 }[] = []; for (const l of L) { const d = (l.x - fx) ** 2 + (l.z - fz) ** 2; if (d < 4900) near.push({ d, l }) } near.sort((a, b) => a.d - b.d); this.pl.forEach((p, i) => { const n = near[i]; if (n) { p.position.copy(n.l); p.intensity = (this.room ? 22 : this.city.dusk ? 14 : 42) * clamp(1.6 - Math.sqrt(n.d) / 42, 0, 1) } else p.intensity = 0 })
+    const L = this.room ? this.room.lamps : this.city.lamps, near: { d: number; l: THREE.Vector3 }[] = []; for (const l of L) { const d = (l.x - fx) ** 2 + (l.z - fz) ** 2; if (d < 4900) near.push({ d, l }) } near.sort((a, b) => a.d - b.d); this.pl.forEach((p, i) => { const n = near[i]; if (n) { p.position.copy(n.l); p.intensity = (this.room ? 22 : 42 * this.night) * clamp(1.6 - Math.sqrt(n.d) / 42, 0, 1) } else p.intensity = 0 })
     const P = this.P, pa = this.pg.attributes.position as THREE.BufferAttribute, ca = this.pg.attributes.color as THREE.BufferAttribute, sa = this.pg.attributes.size as THREE.BufferAttribute; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.l -= dt; if (p.l <= 0) { P.splice(i, 1); continue } p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.g && p.vy < 0 && p.y < 0.1) { p.y = 0.1; p.vx *= 0.8; p.vz *= 0.8 } } for (let i = 0; i < P.length; i++) { const p = P[i], k = p.l / p.m; pa.setXYZ(i, p.x, p.y, p.z); ca.setXYZW(i, p.c.r, p.c.g, p.c.b, p.g ? 1 : k * 0.5); sa.setX(i, p.g ? p.s : p.s * (1.7 - k)) } this.pg.setDrawRange(0, P.length); pa.needsUpdate = ca.needsUpdate = sa.needsUpdate = true
     if (this.room) this.room.anim(t, dt); else { for (const a of this.city.anim) a(t, dt); this.city.setSignals(t) }
   }
   render(dt: number) { this.comp.render(dt); this.ft = lerp(this.ft, Math.min(dt, 0.2) * 1000, 0.03); if (this.ft > 27) this.slow += dt; else this.slow = Math.max(0, this.slow - dt); if (this.slow > 4 && this.pr > 0.65) { this.slow = 0; this.ft = 16; this.pr *= 0.82; if (this.pr < 1 && this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.sun.castShadow = false } this.resize() } }
 }
-const TMP = new THREE.Color(), V = new THREE.Vector3()
+const TMP = new THREE.Color(), TV = new THREE.Vector3()

@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { Geo, damp, lerp, mat, pick, type RGB } from './util'
-export type HState = 'walk' | 'drunk' | 'flee' | 'down' | 'thief' | 'brawl' | 'cop' | 'angry' | 'player' | 'stand' | 'robbed' | 'bigcop' | 'partner' | 'morty' | 'dance' | 'mugger'
+export type HState = 'walk' | 'drunk' | 'flee' | 'down' | 'thief' | 'brawl' | 'cop' | 'angry' | 'player' | 'stand' | 'robbed' | 'bigcop' | 'partner' | 'morty' | 'dance' | 'mugger' | 'npc'
 const C = (h: number): RGB => { const c = new THREE.Color(h); return [c.r, c.g, c.b] }
 const SKIN = [0xf0c8a0, 0xd9a577, 0xa86f45, 0x7a4a2c, 0x54331f].map(C), HAIR = [0x17120f, 0x3a2416, 0x7a5228, 0xb98a4a, 0x555555, 0xa8321e].map(C)
 const SHIRT = [0xd23b3b, 0x2f6fc2, 0xe8e4d8, 0x1d1d22, 0xe0a52e, 0x3c9a5f, 0xc05a9a, 0x55d0d0, 0x6a4a9a, 0xe8794a].map(C), PANT = [0x26324a, 0x1a1a1e, 0x6a5a45, 0x8a8a8a, 0x3a2e2a, 0xb0a080].map(C)
 let hid = 0
 export class Human {
   id = hid++; x = 0; y = 0; z = 0; h = 0; vx = 0; vy = 0; vz = 0; sp = 0; phase = Math.random() * 9; st: HState = 'walk'; t = 0; lie = 0; lieDir = 1; punch = 0; sit = false; vis = true; dead = false
-  tx = 0; tz = 0; block = -1; corner = 0; dir = 1; carry = false; size = 0.94 + Math.random() * 0.12; who = ''; lines: readonly string[] = []; cool = 0; veh: any = null; wob = Math.random() * 9; keep = false; hat = 0; roll = 0; pitch = 0; robbed = false; neck = false; ring = false; ko = false; aim = 0; fem = Math.random() < 0.5; asked = false; taser = false; robe = false; ex = 0; cd = 0; foe: Human | null = null; beat = false
+  tx = 0; tz = 0; block = -1; corner = 0; dir = 1; carry = false; size = 0.94 + Math.random() * 0.12; who = ''; lines: readonly string[] = []; cool = 0; veh: any = null; wob = Math.random() * 9; keep = false; hat = 0; roll = 0; pitch = 0; robbed = false; neck = false; ring = false; ko = false; aim = 0; fem = Math.random() < 0.5; asked = false; taser = false; robe = false; ex = 0; cd = 0; foe: Human | null = null; beat = false; role: HState | '' = ''; ride = false; safe = false; goon = false; ai: ((dt: number) => { x: number; z: number; sp: number } | null) | null = null
   skin = pick(SKIN); hair = pick(HAIR); shirt = pick(SHIRT); pants = pick(PANT); shoe: RGB = [0.05, 0.05, 0.05]; sleeve = Math.random() < 0.5; shorts = Math.random() < 0.35; hatc: RGB = pick(SHIRT); bagc: RGB = [0.95, 0.12, 0.05]
   constructor() { if (Math.random() < 0.22) this.hat = Math.random() < 0.4 ? 2 : 1 }
   place(x: number, z: number, y = 0.15) { this.x = x; this.y = y; this.z = z }

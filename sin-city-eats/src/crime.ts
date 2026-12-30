@@ -48,7 +48,9 @@ export class Crime {
     const g = this.g, c = this.price, A = this.arr!; if (g.save.cash < c) { g.toast(`They want $${c}. You do not have it.`, 2); g.snd.bad(); return } g.save.cash -= c; g.heat = 0; g.bust = 0; this.manhunt = false; if (A.cop) g.say(A.cop, pick(['I saw nothing.', 'Have a blessed evening.', 'Wrong guy, everybody!']), 3); this.arr = null
     for (const h of g.hs) if (h.st === 'cop') { h.st = 'walk'; h.block = -1 } for (const v of g.vs) if (v.mode === 'cop') v.life = 999; g.snd.cash(); g.toast(`$${c} makes it all go away.`, 4); g.persist()
   }
-  get loot() { return this.g.save.loot } get worth() { return this.loot.reduce((a, l) => a + l.v, 0) }
+  get loot() { return this.g.save.loot } get worth() { return Math.round(this.loot.reduce((a, l) => a + l.v, 0) * this.cut) }
+  /** Owning a pawn shop pays off everywhere. */
+  get cut() { return this.g.world.owns('pawn') ? 1.25 : 1 }
   get bribe() { return Math.max(75, Math.round(this.worth * 0.5)) }
   reset() { this.arr = null; this.target = null; this.hold = 0; this.stand = null; this.manhunt = false }
   karma(n: number, why: string) {
@@ -83,7 +85,7 @@ export class Crime {
     return false
   }
   private sell() {
-    const g = this.g, S = g.save, fresh = S.loot.filter(l => l.age < HOT), hot = S.loot.filter(l => l.age >= HOT), sum = fresh.reduce((a, l) => a + l.v, 0)
+    const g = this.g, S = g.save, fresh = S.loot.filter(l => l.age < HOT), hot = S.loot.filter(l => l.age >= HOT), sum = Math.round(fresh.reduce((a, l) => a + l.v, 0) * this.cut)
     if (fresh.length) { S.cash += sum; S.loot = hot; g.snd.cash(); g.toast(`Pawned ${fresh.length} ${fresh.length > 1 ? 'pieces' : 'piece'} for $${sum}. No receipt.`, 4); g.persist() }
     if (hot.length) { const p = this.pawnNear()!; this.stand = { phase: 'call', t: 0, cop: null, x: p.x, z: p.z, sx: 0, sz: 0 }; g.snd.bad(); g.toast('“This stuff is on the hot list. Police are on the way.” Wait, or run?', 7) }
   }

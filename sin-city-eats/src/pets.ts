@@ -1,3 +1,4 @@
+import { HOMES } from './extra'
 import * as THREE from 'three'
 import type { Game } from './game'
 import { clamp, damp, mat, wrap, Geo, type RGB } from './util'
@@ -13,6 +14,8 @@ export const PETS: Kind[] = [
   { id: 'llama', name: 'Llama', price: 45, desc: 'Fancy. Spits at people, but never at cops.', size: 0.98, leg: 1.3, fat: 1.06, len: 0.78, head: 0.7, snout: 1.25, neck: 3.4, tail: 'stub', ear: 'tall', base: [0.88, 0.8, 0.66], belly: [0.94, 0.9, 0.8], dark: [0.55, 0.38, 0.24], pat: 'none', say: 'Hmmmm.' },
 ]
 export const MAX_PETS = 8
+/** Bigger homes hold more animals. */
+export const petRoom = (g: Game) => MAX_PETS + Math.max(...g.save.homes.map(h => HOMES.find(q => q.id === h)?.pets || 0))
 type Ring = [z: number, y: number, rx: number, ry: number]
 /** Smooth tube through a list of rings, coloured point by point. */
 export function loft(r: Ring[], col: (x: number, y: number, z: number, a: number) => RGB, seg = 26, sub = 7) {
@@ -49,12 +52,12 @@ export class Pet {
   sync(dt: number) { const w = Math.min(1, this.sp / 1.2), run = clamp((this.sp - 3) / 4, 0, 1), am = w * (0.42 + run * 0.4); this.ph += dt * (this.sp < 0.1 ? 0 : (3.4 + this.sp * 1.35) / Math.sqrt(this.k.size)); const p = this.ph; [0, Math.PI, Math.PI * (1 - run * 0.8), Math.PI * run].forEach((o, i) => (this.legs[i].rotation.x = Math.sin(p + o) * am)); this.bd.position.y = 0.64 * this.k.leg + 0.1 + Math.abs(Math.sin(p)) * 0.03 * w; this.bd.rotation.x = Math.sin(p) * 0.05 * run; this.roar = Math.max(0, this.roar - dt); this.hd.rotation.x = this.roar > 0 ? -0.35 + Math.sin(this.roar * 40) * 0.05 : Math.sin(p * 0.5) * 0.05; this.tl.rotation.y = Math.sin(p * 0.6 + performance.now() / 700) * 0.3; this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h }
 }
 export class Pets {
-  list: Pet[] = []; group = new THREE.Group(); private t = 0
+  list: Pet[] = []; group = new THREE.Group(); loan: string[] = []; private t = 0
   constructor(public g: Game) {}
-  get tigers() { return this.g.save.pets.filter(p => p === 'tiger').length }
+  get tigers() { return [...this.g.save.pets, ...this.loan].filter(p => p === 'tiger').length }
   /** Makes the animals in the world match the ones the player owns. */
-  sync() { const want = this.g.save.pets; if (want.length === this.list.length && want.every((w, i) => this.list[i].k.id === w)) return; this.list.forEach(p => this.group.remove(p.root)); this.list = want.map(w => { const p = new Pet(w, this.g.e.hi); this.group.add(p.root); return p }) }
-  buy(id: string) { const g = this.g, k = PETS.find(p => p.id === id)!; if (g.save.cash < k.price || g.save.pets.length >= MAX_PETS) return false; g.save.cash -= k.price; g.save.pets = [...g.save.pets, id]; g.snd.cash(); this.sync(); g.persist(); return true }
+  sync() { const want = [...this.g.save.pets, ...this.loan]; if (want.length === this.list.length && want.every((w, i) => this.list[i].k.id === w)) return; this.list.forEach(p => this.group.remove(p.root)); this.list = want.map(w => { const p = new Pet(w, this.g.e.hi); this.group.add(p.root); return p }) }
+  buy(id: string) { const g = this.g, k = PETS.find(p => p.id === id)!; if (g.save.cash < k.price || g.save.pets.length >= petRoom(g)) return false; g.save.cash -= k.price; g.save.pets = [...g.save.pets, id]; g.snd.cash(); this.sync(); g.persist(); return true }
   release(id: string) { const g = this.g, i = g.save.pets.lastIndexOf(id); if (i < 0) return; g.save.pets = g.save.pets.filter((_, j) => j !== i); this.sync(); g.persist() }
   growl() { const g = this.g, p = this.list.find(q => q.k.id === 'tiger'); if (!p) return; p.roar = 1; g.snd.tone(115, 0.9, 'sawtooth', 0.32, 0, 58); g.snd.hiss(0.8, 520, 0.5); if (!g.car && !g.room) g.sayAt(p, p.k.say) }
   tick(dt: number) {

@@ -5,6 +5,7 @@ const F = ['Roxy', 'Dee', 'Marisol', 'Jade', 'Vivian', 'Tasha', 'Lola', 'Quinn']
 const YES = ['You had me at "free delivery."', 'I was bored anyway. What are we stealing?', 'Okay. But I get to pick the car.', 'You are trouble. I like it.'], NO = ['Ha! No.', 'I am waiting for someone.', 'Is that... chowder on your shirt?', 'My mother warned me about you.', 'Come back when you have a nicer car.']
 export interface PartnerSave { who: string; fem: boolean; skin: any; hair: any; shirt: any; pants: any; shorts: boolean; sleeve: boolean; hat: number; hatc: any; size: number }
 export const MAX_PARTNERS = 5
+const rideI = (g: Game, h: Human) => { const r = g.hs.filter(q => q.ride); return g.partners.length + Math.max(0, r.indexOf(h)) }
 /** Someone nearby of the opposite sex who has not been asked yet. */
 export function crush(g: Game) { if (g.car || g.partners.length >= MAX_PARTNERS || g.me.down || g.room || g.crime.arr || g.crime.stand) return null; let b: Human | null = null, bd = 2.5; for (const h of g.hs) { const d = Math.hypot(h.x - g.me.x, h.z - g.me.z); if (d < bd && h.fem !== g.me.fem && !h.asked && !h.veh && !h.ko && (h.st === 'walk' || h.st === 'drunk') && !h.robbed) { b = h; bd = d } } return b }
 export function flirt(g: Game) {
@@ -24,8 +25,8 @@ export function unpack(g: Game, s: PartnerSave) { const h = new Human(); Object.
 /** Moves the partner along: rides with you, follows on foot, and goes for thieves and brawlers. Returns a walking goal. */
 export function follow(g: Game, h: Human) {
   const me = g.me; if (g.car) { h.vis = false; h.sp = 0; h.x = g.px; h.z = g.pz; h.y = g.py; return null }
-  if (!h.vis || Math.hypot(h.x - me.x, h.z - me.z) > 45 || Math.abs(h.y - me.y) > 6) { h.vis = true; h.st = 'partner'; for (const a of [2.2, -2.2, 3.1, 1.2, 0]) { const x = me.x + Math.sin(g.yaw + a) * 1.6, z = me.z + Math.cos(g.yaw + a) * 1.6; if (!g.w.hash.solid(x, me.y + 1, z)) { h.place(x, z, g.w.height(x, z, me.y + 0.3)); break } } h.vx = h.vz = h.vy = 0 }
-  let foe: Human | null = null; const i = Math.max(0, g.partners.indexOf(h)); if (!g.room) { const t = g.thief; if (t && !t.down && Math.hypot(t.x - me.x, t.z - me.z) < 32) foe = t; else foe = g.hs.find(q => (q.st === 'brawl' || q.st === 'mugger') && Math.hypot(q.x - me.x, q.z - me.z) < 10) || null
+  if (!h.vis || Math.hypot(h.x - me.x, h.z - me.z) > 45 || Math.abs(h.y - me.y) > 6) { h.vis = true; h.st = h.role || 'partner'; for (const a of [2.2, -2.2, 3.1, 1.2, 0]) { const x = me.x + Math.sin(g.yaw + a) * 1.6, z = me.z + Math.cos(g.yaw + a) * 1.6; if (!g.w.hash.solid(x, me.y + 1, z)) { h.place(x, z, g.w.height(x, z, me.y + 0.3)); break } } h.vx = h.vz = h.vy = 0 }
+  let foe: Human | null = null; const i = h.role ? rideI(g, h) : Math.max(0, g.partners.indexOf(h)); if (!g.room && !h.role) { const t = g.thief; if (t && !t.down && Math.hypot(t.x - me.x, t.z - me.z) < 32) foe = t; else foe = g.hs.find(q => (q.st === 'brawl' || q.st === 'mugger') && Math.hypot(q.x - me.x, q.z - me.z) < 10) || null
     // cops get beaten back too: each partner takes the closest one nobody else is on
     if (!foe && g.t > h.cd) { let bd = 13; for (const q of g.hs) if ((q.st === 'cop' || (q.st === 'bigcop' && g.crime.stand?.phase === 'cop')) && !q.down) { const d = Math.hypot(q.x - me.x, q.z - me.z) + (g.partners.some(o => o !== h && o.foe === q) ? 5 : 0); if (d < bd) { bd = d; foe = q } } } }
   h.foe = foe

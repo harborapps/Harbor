@@ -7,7 +7,7 @@ export const JUNK: [string, string, string][] = [['civvy', "'97 Civvy", 'Runs gr
 const RUST = [0x7a8a94, 0x8a2a22, 0x2f4d73, 0xb9b3a4, 0x3f5a41, 0x9a7a3a, 0x5a5a60]
 export const GOLD = 250000
 export interface Lot { v: Vehicle; name: string; desc: string; price: number; x: number; z: number; gold: boolean }
-export interface Owned { t: string; c: number; n: string }
+export interface Owned { t: string; c: number; n: string; sp?: number; ar?: number; box?: boolean }
 export class Dealer {
   lots: Lot[] = []
   constructor(public g: Game) {}
@@ -18,7 +18,7 @@ export class Dealer {
   near() { const g = this.g, m = g.me; if (g.car || g.room || m.down) return null; return this.lots.find(l => Math.hypot(l.x - m.x, l.z - m.z) < (l.gold ? 4.9 : 3.5)) || null }
   spot(l: Lot): Spot { return { k: 'car', x: l.x, z: l.z, r: 3, name: l.name, price: l.price } }
   buy(l: Lot) {
-    const g = this.g; if (g.save.cash < l.price || g.save.cars.length >= 8) return false; g.save.cash -= l.price; const o: Owned = { t: l.v.s.id, c: l.v.color, n: l.name }; g.save.cars = [...g.save.cars, o]; const s = g.city.lot!.out; this.bring(o, s.x, s.z, s.h); if (!l.gold) { g.e.scene.remove(l.v.root); this.lots[this.lots.indexOf(l)] = this.show(this.lots.indexOf(l)) } g.snd.cash(); g.persist(); return true
+    const g = this.g; if (g.save.cash < l.price || g.save.cars.length >= g.world.spaces) return false; g.save.cash -= l.price; const o: Owned = { t: l.v.s.id, c: l.v.color, n: l.name }; g.save.cars = [...g.save.cars, o]; const s = g.city.lot!.out; this.bring(o, s.x, s.z, s.h); if (!l.gold) { g.e.scene.remove(l.v.root); this.lots[this.lots.indexOf(l)] = this.show(this.lots.indexOf(l)) } g.snd.cash(); g.persist(); return true
   }
   /** Puts an owned car on the street, replacing its old copy. */
   bring(o: Owned, x: number, z: number, h: number) { const g = this.g; for (const q of g.vs.filter(q => q.own === o && q !== g.car)) { g.vs.splice(g.vs.indexOf(q), 1); g.e.scene.remove(q.root) } for (const q of g.vs) if (q !== g.car && Math.hypot(q.x - x, q.z - z) < 5.5) { if (q.mode === 'traffic' || !q.keep) q.life = 999; q.x += 9 * Math.sin(h); q.z += 9 * Math.cos(h) } const v = g.add(o.t, o.c); v.own = o; v.place(x, z, h); v.keep = true; v.mode = 'parked'; v.driver = false; v.mission = 1; v.lights(false); return v }
