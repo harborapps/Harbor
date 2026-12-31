@@ -13,6 +13,12 @@ export const PETS: Kind[] = [
   { id: 'pig', name: 'Pig', price: 30, desc: 'Judges you every time you deliver bacon.', size: 0.66, leg: 0.9, fat: 1.25, len: 0.9, head: 1.12, snout: 1.05, neck: 0.8, tail: 'curl', ear: 'point', base: [0.93, 0.55, 0.52], belly: [0.96, 0.68, 0.64], dark: [0.7, 0.34, 0.34], pat: 'none', say: 'Oink?' },
   { id: 'llama', name: 'Llama', price: 45, desc: 'Fancy. Spits at people, but never at cops.', size: 0.98, leg: 1.3, fat: 1.06, len: 0.78, head: 0.7, snout: 1.25, neck: 3.4, tail: 'stub', ear: 'tall', base: [0.88, 0.8, 0.66], belly: [0.94, 0.9, 0.8], dark: [0.55, 0.38, 0.24], pat: 'none', say: 'Hmmmm.' },
 ]
+/** Animals that belong to somebody else. */
+export const WILD: Kind[] = [
+  { id: 'collateral', name: 'Collateral', price: 0, desc: '', size: 0.33, leg: 0.95, fat: 0.8, len: 0.86, head: 1.12, snout: 0.66, neck: 1.1, tail: 'long', ear: 'point', base: [0.022, 0.02, 0.026], belly: [0.03, 0.028, 0.034], dark: [0.012, 0.012, 0.014], pat: 'none', say: 'Mrow.' },
+  { id: 'cow', name: 'Cow', price: 0, desc: '', size: 1.12, leg: 1.12, fat: 1.45, len: 0.95, head: 1.08, snout: 1.5, neck: 1.2, tail: 'long', ear: 'flop', horn: true, base: [0.9, 0.88, 0.84], belly: [0.92, 0.88, 0.84], dark: [0.08, 0.05, 0.04], pat: 'patch', say: 'Moo.' },
+  { id: 'bull', name: 'Bull', price: 0, desc: '', size: 1.3, leg: 1.06, fat: 1.65, len: 0.98, head: 1.2, snout: 1.35, neck: 1.1, tail: 'long', ear: 'flop', horn: true, base: [0.2, 0.09, 0.05], belly: [0.26, 0.13, 0.08], dark: [0.06, 0.03, 0.02], pat: 'none', say: 'MOOOO!' },
+]
 export const MAX_PETS = 8
 /** Bigger homes hold more animals. */
 export const petRoom = (g: Game) => MAX_PETS + Math.max(...g.save.homes.map(h => HOMES.find(q => q.id === h)?.pets || 0))
@@ -34,7 +40,7 @@ function parts(k: Kind) {
   const s = k.snout, h = new Geo(), pink: RGB = k.id === 'pig' ? [0.85, 0.4, 0.4] : [0.12, 0.06, 0.06], B = (g: THREE.BufferGeometry, m: THREE.Matrix4, c: RGB) => h.add(g, m, c)
   const head = loft([[-0.17, 0.02, 0.02, 0.02], [-0.14, 0.02, 0.1, 0.1], [0, 0.03, 0.165, 0.155], [0.12, 0.0, 0.135, 0.125], [0.12 + 0.1 * s, -0.045, 0.085, 0.075], [0.12 + 0.17 * s, -0.05, 0.068, 0.058], [0.13 + 0.18 * s, -0.05, 0.01, 0.01]], (x, y, z, a) => (z > 0.13 ? k.belly : k.pat === 'stripe' && Math.abs(Math.sin(z * 34 + Math.abs(x) * 26)) > 0.86 && y > 0.02 ? k.dark : -Math.cos(a) > 0.55 ? k.belly : k.base), 24, 6)
   B(new THREE.SphereGeometry(k.id === 'pig' ? 0.06 : 0.026, 10, 8), mat(0, -0.03, 0.13 + 0.18 * s, 0, 1.1, 0.85, 0.5), pink); B(new THREE.BoxGeometry(0.07, 0.007, 0.01), mat(0, -0.085, 0.115 + 0.165 * s), [0.08, 0.03, 0.03])
-  for (const q of [-1, 1]) { B(new THREE.SphereGeometry(0.024, 10, 8), mat(q * 0.082, 0.062, 0.128), k.id === 'tiger' || k.id === 'cat' ? [1.1, 0.75, 0.05] : [0.03, 0.02, 0.02]); B(new THREE.SphereGeometry(0.012, 8, 6), mat(q * 0.086, 0.064, 0.147), [0.005, 0.005, 0.005]); const E = k.ear
+  for (const q of [-1, 1]) { B(new THREE.SphereGeometry(0.024, 10, 8), mat(q * 0.082, 0.062, 0.128), k.id === 'tiger' || k.id === 'cat' || k.id === 'collateral' ? [1.1, 0.75, 0.05] : [0.03, 0.02, 0.02]); B(new THREE.SphereGeometry(0.012, 8, 6), mat(q * 0.086, 0.064, 0.147), [0.005, 0.005, 0.005]); const E = k.ear
     if (E === 'round') { B(new THREE.SphereGeometry(0.062, 12, 8), mat(q * 0.118, 0.165, -0.03, 0, 1, 1, 0.45), k.dark); B(new THREE.SphereGeometry(0.036, 10, 8), mat(q * 0.118, 0.165, -0.008, 0, 1, 1, 0.45), k.belly) } if (E === 'point') B(new THREE.ConeGeometry(0.056, 0.13, 8), mat(q * 0.1, 0.19, -0.02, 0, 1, 1, 0.5, 0, -q * 0.22), k.dark); if (E === 'flop') B(new THREE.SphereGeometry(0.07, 10, 8), mat(q * 0.165, 0.045, -0.03, 0, 0.35, 1.45, 0.8, 0, q * 0.25), k.dark); if (E === 'tall') B(new THREE.ConeGeometry(0.045, 0.24, 8), mat(q * 0.08, 0.25, -0.05, 0, 1, 1, 0.55, 0, q * -0.08), k.dark)
     if (k.horn) for (let i = 0; i < 5; i++) B(new THREE.CylinderGeometry(0.03 - i * 0.005, 0.034 - i * 0.005, 0.075, 7), mat(q * (0.07 + i * 0.012), 0.19 + i * 0.05, -0.05 - i * i * 0.013, 0, 1, 1, 1, -0.25 - i * 0.2), [0.4, 0.33, 0.24]) }
   const H = 0.64 * k.leg, lt = 0.075 * (0.6 + f * 0.4), leg = loft([[0, 0, 0.12 * f, 0.145 * f], [H * 0.3, 0.0, lt * 1.15, lt * 1.3], [H * 0.62, 0.01, lt * 0.78, lt * 0.8], [H * 0.9, 0, lt * 0.78, lt * 0.8], [H * 0.95, -0.02, lt * 1.05, lt * 1.3], [H, -0.02, 0.01, 0.01]], (x, y, z) => (k.pat === 'stripe' && Math.sin(z * 34) > 0.6 && z < H * 0.8 ? k.dark : z > H * 0.84 ? (k.id === 'tiger' || k.id === 'cat' ? k.belly : k.dark) : k.base), 16, 5); leg.rotateX(Math.PI / 2)
@@ -45,7 +51,7 @@ function parts(k: Kind) {
 export class Pet {
   k: Kind; root = new THREE.Group(); private legs: THREE.Mesh[] = []; private hd = new THREE.Group(); private tl: THREE.Mesh; private bd = new THREE.Group(); x = 0; y = 0; z = 0; h = 0; sp = 0; ph = Math.random() * 6; roar = 0; placed = false
   constructor(id: string, shadow: boolean) {
-    const k = (this.k = PETS.find(p => p.id === id) || PETS[0]), g = parts(k), m = (q: THREE.BufferGeometry) => { const o = new THREE.Mesh(q, M); o.castShadow = shadow; return o }, H = 0.64 * k.leg, L = k.len; this.bd.position.y = H + 0.1; this.bd.add(m(g.body))
+    const k = (this.k = [...PETS, ...WILD].find(p => p.id === id) || PETS[0]), g = parts(k), m = (q: THREE.BufferGeometry) => { const o = new THREE.Mesh(q, M); o.castShadow = shadow; return o }, H = 0.64 * k.leg, L = k.len; this.bd.position.y = H + 0.1; this.bd.add(m(g.body))
     const nh = Math.max(0.24, 0.16 * k.neck + 0.1), tilt = k.neck > 2 ? -1.25 : k.neck > 1.3 ? -0.85 : -0.42, nk = m(g.neck); nk.position.set(0, 0.09, 0.56 * L); nk.rotation.x = tilt; this.bd.add(nk); this.hd.position.set(0, 0.09 + Math.sin(-tilt) * nh * 0.95, 0.56 * L + Math.cos(tilt) * nh * 0.95 + 0.05); this.hd.scale.setScalar(k.head * 1.12); this.hd.add(m(g.head), m(g.bits)); this.bd.add(this.hd); this.tl = m(g.tail); this.tl.position.set(0, 0.07, -0.76 * L); this.bd.add(this.tl)
     for (const [x, z] of [[1, 0.5], [-1, 0.5], [1, -0.56], [-1, -0.56]]) { const l = m(g.leg); l.position.set(x * 0.125 * k.fat, H + 0.02, z * L); this.legs.push(l); this.root.add(l) } this.root.add(this.bd); this.root.scale.setScalar(k.size)
   }
@@ -69,7 +75,7 @@ export class Pets {
       if (p.sp > 0.15) { p.x += Math.sin(p.h) * p.sp * dt; p.z += Math.cos(p.h) * p.sp * dt } g.city.hash.push(p, p.y, 0.34 * p.k.size + 0.1, { nx: 0, nz: 0 }); for (const q of this.list) if (q !== p) { const dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz), r = 0.5 * (p.k.size + q.k.size); if (l < r && l > 0.01) { p.x += dx / l * (r - l) * 0.3; p.z += dz / l * (r - l) * 0.3 } } p.y = damp(p.y, g.city.height(p.x, p.z, p.y), 15, dt)
       if (Math.random() < dt * 0.02) { g.sayAt(p, p.k.say); if (p.k.id === 'tiger') this.growl() }
     })
-    if (this.tigers) for (const h of g.hs) if ((h.st === 'walk' || h.st === 'drunk') && Math.random() < dt * 0.3 && Math.hypot(h.x - m.x, h.z - m.z) < 5.5) { h.st = 'flee'; h.t = 2; g.say(h, ['IS THAT A TIGER?!', 'Nope. NOPE.', 'That is not a dog!', 'Who sold you that?!'][Math.floor(Math.random() * 4)]) }
+    if (this.tigers && !g.liked) for (const h of g.hs) if ((h.st === 'walk' || h.st === 'drunk') && Math.random() < dt * 0.3 && Math.hypot(h.x - m.x, h.z - m.z) < 5.5) { h.st = 'flee'; h.t = 2; g.say(h, ['IS THAT A TIGER?!', 'Nope. NOPE.', 'That is not a dog!', 'Who sold you that?!'][Math.floor(Math.random() * 4)]) }
   }
   draw(dt: number) { if (this.group.visible) this.list.forEach(p => p.sync(dt)) }
 }

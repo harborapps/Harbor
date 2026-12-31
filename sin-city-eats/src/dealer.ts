@@ -7,7 +7,7 @@ export const JUNK: [string, string, string][] = [['civvy', "'97 Civvy", 'Runs gr
 const RUST = [0x7a8a94, 0x8a2a22, 0x2f4d73, 0xb9b3a4, 0x3f5a41, 0x9a7a3a, 0x5a5a60]
 export const GOLD = 250000
 export interface Lot { v: Vehicle; name: string; desc: string; price: number; x: number; z: number; gold: boolean }
-export interface Owned { t: string; c: number; n: string; sp?: number; ar?: number; box?: boolean }
+export interface Owned { t: string; c: number; n: string; sp?: number; ar?: number; box?: boolean; raw?: boolean; rim?: number }
 export class Dealer {
   lots: Lot[] = []
   constructor(public g: Game) {}
@@ -21,10 +21,10 @@ export class Dealer {
     const g = this.g; if (g.save.cash < l.price || g.save.cars.length >= g.world.spaces) return false; g.save.cash -= l.price; const o: Owned = { t: l.v.s.id, c: l.v.color, n: l.name }; g.save.cars = [...g.save.cars, o]; const s = g.city.lot!.out; this.bring(o, s.x, s.z, s.h); if (!l.gold) { g.e.scene.remove(l.v.root); this.lots[this.lots.indexOf(l)] = this.show(this.lots.indexOf(l)) } g.snd.cash(); g.persist(); return true
   }
   /** Puts an owned car on the street, replacing its old copy. */
-  bring(o: Owned, x: number, z: number, h: number) { const g = this.g; for (const q of g.vs.filter(q => q.own === o && q !== g.car)) { g.vs.splice(g.vs.indexOf(q), 1); g.e.scene.remove(q.root) } for (const q of g.vs) if (q !== g.car && Math.hypot(q.x - x, q.z - z) < 5.5) { if (q.mode === 'traffic' || !q.keep) q.life = 999; q.x += 9 * Math.sin(h); q.z += 9 * Math.cos(h) } const v = g.add(o.t, o.c); v.own = o; v.place(x, z, h); v.keep = true; v.mode = 'parked'; v.driver = false; v.mission = 1; v.lights(false); return v }
+  bring(o: Owned, x: number, z: number, h: number) { const g = this.g; for (const q of g.vs.filter(q => q.own === o && q !== g.car)) { g.vs.splice(g.vs.indexOf(q), 1); g.e.scene.remove(q.root) } for (const q of g.vs) if (q !== g.car && Math.hypot(q.x - x, q.z - z) < 5.5) { if (q.mode === 'traffic' || !q.keep) q.life = 999; q.x += 9 * Math.sin(h); q.z += 9 * Math.cos(h) } const v = g.add(o.t, o.c); v.own = o; if (o.rim) v.rim = o.rim; v.place(x, z, h); v.keep = true; v.mode = 'parked'; v.driver = false; v.mission = 1; v.lights(false); return v }
   /** Valet: drops one of your cars at the nearest curb. */
   call(o: Owned) {
     const g = this.g, c = g.city, p = { x: g.px, z: g.pz }; if (g.room || g.car) { g.toast('Get out on the street first.'); return } if (g.heat) { g.toast('The valet will not deliver to a crime scene.', 3); return }
-    const a = c.rx.reduce((m, r) => (Math.abs(r.c - p.x) < Math.abs(m.c - p.x) ? r : m)), b = c.rz.reduce((m, r) => (Math.abs(r.c - p.z) < Math.abs(m.c - p.z) ? r : m)); if (Math.abs(a.c - p.x) < Math.abs(b.c - p.z)) { const s = Math.sign(p.x - a.c) || 1; this.bring(o, a.c + s * (a.w / 2 - 1.4), p.z + 3, s > 0 ? Math.PI : 0) } else { const s = Math.sign(p.z - b.c) || 1; this.bring(o, p.x + 3, b.c + s * (b.w / 2 - 1.4), s > 0 ? Math.PI / 2 : -Math.PI / 2) } g.toast(`Your ${o.n} is at the curb.`, 3); g.snd.horn(0.08)
+    const a = c.rx.reduce((m, r) => (Math.abs(r.c - p.x) < Math.abs(m.c - p.x) ? r : m)), b = c.rz.reduce((m, r) => (Math.abs(r.c - p.z) < Math.abs(m.c - p.z) ? r : m)); if (Math.abs(a.c - p.x) < Math.abs(b.c - p.z)) { const s = Math.sign(p.x - a.c) || 1; this.bring(o, a.c + s * (a.w / 2 - 1.4), p.z + 3, s > 0 ? Math.PI : 0) } else { const s = Math.sign(p.z - b.c) || 1; this.bring(o, p.x + 3, b.c + s * (b.w / 2 - 1.4), s > 0 ? Math.PI / 2 : -Math.PI / 2) } g.toast(o.raw ? `Your ${o.n} is at the curb. Get it to Wrench Connection before a cop recognizes it.` : `Your ${o.n} is at the curb.`, o.raw ? 5 : 3); if (o.raw && c.yard) g.world.go(c.yard.shop.x, c.yard.shop.z, 'Wrench Connection'); g.snd.horn(0.08)
   }
 }

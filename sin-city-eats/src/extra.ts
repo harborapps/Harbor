@@ -1,20 +1,26 @@
 /** Everything the save file knows about jobs, property and the wider world. Kept free of 3D code so the menu can load it early. */
 export interface Text { w: string; t: string; n: boolean }
 export interface Extra {
+  /** Life in town: Walt, clues, sold homes, searched drawers and the big unlock. */
+  lf: { walt: number; bad: number; morgue: number; unlock: boolean; mad: boolean; ban: boolean; clues: string[]; sold: string[]; seen: Record<string, string>; dn: number }
+  /** Jobs that need other jobs finished before a second try, and what went wrong. */
+  wait: Record<string, number>; oops: Record<string, string>
   hit: { st: 0 | 1 | 2 | 3 | 4; t: number; owed: number; jobs: string[] }
   story: { ch: number; debt: number; ends: string[] }; jobs: Record<string, { s: number; best: number; n: number }>; texts: Text[]; sent: string[]
   time: number; homes: string[]; home: string; biz: Record<string, number>; fits: string[]; fit: string; chips: string[]; heist: number; prize: number
 }
 export const TAB = 1000000
-export const blankExtra = (): Extra => ({ story: { ch: 0, debt: TAB, ends: [] }, jobs: {}, texts: [], sent: [], time: 21 * 60, homes: ['motel'], home: 'motel', biz: {}, fits: ['work'], fit: 'work', chips: [], heist: 0, prize: 0, hit: { st: 0, t: 0, owed: 0, jobs: [] } })
+export const blankExtra = (): Extra => ({ story: { ch: 0, debt: TAB, ends: [] }, jobs: {}, texts: [], sent: [], time: 21 * 60, homes: ['trailer'], home: 'trailer', lf: { walt: 0, bad: 0, morgue: 0, unlock: false, mad: false, ban: false, clues: [], sold: [], seen: {}, dn: 0 }, wait: {}, oops: {}, biz: {}, fits: ['work'], fit: 'work', chips: [], heist: 0, prize: 0, hit: { st: 0, t: 0, owed: 0, jobs: [] } })
 export const blankSave = () => ({ cash: 0, done: 0, stars: 0, best: 0, up: {}, karma: 0, loot: [], gender: '' as '' | 'm' | 'f', gold: { left: 0, gap: 3 }, cluck: {}, pets: [], cars: [], bags: {}, gem: 0, watch: true, mug: false, ...blankExtra() })
 
 export interface HomeDef { id: string; name: string; price: number; desc: string; cars: number; pets: number; size: number }
 export const HOMES: HomeDef[] = [
+  { id: 'trailer', name: 'Your trailer', price: 0, desc: 'Uncle Ray left it to you. He also left the smell.', cars: 10, pets: 1, size: 0 },
   { id: 'motel', name: 'Room 6, Motel 5½', price: 0, desc: 'The chalk outline came with the room.', cars: 8, pets: 0, size: 0 },
   { id: 'studio', name: 'Studio over a pawn shop', price: 25000, desc: 'One window. The view is a wall. The wall has a window.', cars: 10, pets: 0, size: 1 },
-  { id: 'house', name: 'House with a pool', price: 175000, desc: 'The last owner left in a hurry, and in several bags.', cars: 14, pets: 2, size: 2 },
+  { id: 'house', name: 'House with a pool, north side', price: 175000, desc: 'The last owner left in a hurry, and in several bags.', cars: 14, pets: 2, size: 2 },
   { id: 'pent', name: 'The penthouse', price: 1000000, desc: 'Marble, glass, and a balcony people keep falling off of in court documents.', cars: 24, pets: 5, size: 3 },
+  { id: 'estate', name: 'Gated estate, northwest', price: 8000000, desc: 'A fountain, a gate, a lawn you will never walk on. The neighbors have no names.', cars: 60, pets: 10, size: 3 },
 ]
 export interface Biz { id: string; name: string; price: number; rate: number; desc: string }
 export const BIZ: Biz[] = [

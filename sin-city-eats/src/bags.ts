@@ -22,7 +22,7 @@ export class Bags {
   /** Chooses spots once per map and game, then remembers them. */
   private deal(): Bag[] {
     const c = this.g.city, out: Bag[] = [], open = (x: number, z: number) => [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].every(([a, b]) => !c.hash.solid(x + a, 0.6, z + b)), busy = [...c.shops, ...c.pawns, ...c.casinos, ...(c.club ? [c.club] : []), ...(c.petStore ? [c.petStore] : [])]
-    for (let i = 0; i < 6000 && out.length < 6; i++) { const b = pick(c.blocks), s = Math.floor(Math.random() * 4), t = 0.1 + Math.random() * 0.8, e = 2.7, x = s < 2 ? b.x0 + t * (b.x1 - b.x0) : s === 2 ? b.x0 + e : b.x1 - e, z = s < 2 ? (s ? b.z1 - e : b.z0 + e) : b.z0 + t * (b.z1 - b.z0), gap = i < 3000 ? 190 : 70; if (open(x, z) && c.ground(x, z) >= 0 && busy.every(q => D(q, { x, z }) > 9) && out.every(q => D(q, { x, z }) > gap)) out.push({ x, z, lucky: false, got: false }) }
+    for (let i = 0; i < 6000 && out.length < 6; i++) { const b = c.blocks[Math.floor(Math.random() * c.core)], s = Math.floor(Math.random() * 4), t = 0.1 + Math.random() * 0.8, e = 2.7, x = s < 2 ? b.x0 + t * (b.x1 - b.x0) : s === 2 ? b.x0 + e : b.x1 - e, z = s < 2 ? (s ? b.z1 - e : b.z0 + e) : b.z0 + t * (b.z1 - b.z0), gap = i < 3000 ? 190 : 70; if (open(x, z) && c.ground(x, z) >= 0 && busy.every(q => D(q, { x, z }) > 9) && out.every(q => D(q, { x, z }) > gap)) out.push({ x, z, lucky: false, got: false }) }
     if (out.length) out[Math.floor(Math.random() * out.length)].lucky = true; return out
   }
   private sync() {

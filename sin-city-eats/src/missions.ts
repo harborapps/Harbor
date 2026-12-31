@@ -5,14 +5,16 @@ import type { Game } from './game'
 import { Human } from './humans'
 import { follow } from './partner'
 import { Pet } from './pets'
+import { Inside } from './places'
+import { MORE } from './jobs'
 import { HOTPAINT, SUPERS, type Vehicle } from './vehicles'
 import { clamp, mulberry, pick, rgb, wrap } from './util'
 
 export interface P2 { x: number; z: number }
 interface Pos extends P2 { y?: number; col?: string }
 /** One objective. It finishes when you reach `at`, when `use` is pressed there, or when `tick` returns true. */
-interface Step { say: string | (() => string); sub?: string; at?: () => Pos | null; r?: number; foot?: boolean; car?: boolean; slow?: boolean; act?: string; use?: () => void; on?: () => void; tick?: (dt: number) => boolean | void }
-export interface Def { id: string; name: string; who: string; pitch: string; pay: number; par: number; limit?: number; strip?: boolean; night?: boolean; story?: number; lock?: (g: Game) => string; hidden?: boolean; mob?: boolean; steps: (m: Missions) => Step[] }
+export interface Step { room?: string; auto?: () => void; say: string | (() => string); sub?: string; at?: () => Pos | null; r?: number; foot?: boolean; car?: boolean; slow?: boolean; act?: string; use?: () => void; on?: () => void; tick?: (dt: number) => boolean | void }
+export interface Def { id: string; name: string; who: string; pitch: string; pay: number; par: number; limit?: number; strip?: boolean; night?: boolean; story?: number; lock?: (g: Game) => string; hidden?: boolean; mob?: boolean; /** story, character or side: how many other jobs a failure costs. */ rank?: 1 | 2 | 3; grp?: string; need?: string[]; track?: boolean; steps: (m: Missions) => Step[] }
 const D = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.z - b.z), GOLD = '#ffb52d', TEAL = '#2dffa6', RED = '#ff3b30', PINK = '#ff7ac0'
 const M3 = (c: string | number, k = 1, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c as any).multiplyScalar(k), roughness: 0.7, ...o }), mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.castShadow = true; return q }
 export const HEISTS = ['CIRCUS CIRCUITS', 'THE STINK', 'THE FLAMIN-GOAT', 'THE GARAGE', 'GOLDEN NOUGAT', 'BELLAGI-NO', 'WYNN OR LOSE', 'SEIZERS PALACE', 'OMG GRAND', 'THE FLUXOR']
@@ -49,25 +51,33 @@ export class Missions {
   nav(v: Vehicle, tx: number, tz: number, max: number, dt: number) { const g = this.g, r = g.city.route(v.x, v.z, tx, tz); v.wait = v.speed < 1.5 ? v.wait + dt : Math.max(0, v.wait - dt * 3); if (v.wait > 5) { v.wait = 0; const q = r[Math.min(1, r.length - 1)]; if (D(v, this.p) > 32 && r.length > 2) v.place(q.x, q.z, Math.atan2((r[2] || q).x - q.x, (r[2] || q).z - q.z)); else { v.x -= Math.sin(v.h) * 3; v.z -= Math.cos(v.h) * 3; v.h += 0.8 } } let i = 1; while (i < r.length - 1 && Math.hypot(r[i].x - v.x, r[i].z - v.z) < 14) i++; const n = r[i], turn = Math.abs(wrap(Math.atan2(n.x - v.x, n.z - v.z) - v.h)), near = Math.hypot(n.x - v.x, n.z - v.z); g.steerTo(v, n.x, n.z, turn > 0.5 || (near < 22 && i < r.length - 1) ? Math.min(max, 9) : max, dt, 0) }
   text(w: string, t: string) { this.g.phone.text(w, t) }
   say(h: Human | Vehicle, s: string, t = 3) { this.g.say(h, s, t) }
-  fail(why: string) { if (!this.def) return; const n = this.def.name; this.last = this.def.id; this.clean(); this.g.snd.bad(); this.g.toast(`${n} failed. ${why}`, 7) }
+  fail(why: string) { if (!this.def) return; const n = this.def.name; this.last = this.def.id; this.lost(why); this.clean(); this.g.persist(); this.g.snd.bad(); this.g.toast(`${n} failed. ${why}`, 7) }
   add(o: THREE.Object3D) { this.group.add(o); return o }
 
   // ---------- running a job ----------
-  why(d: Def): string { const g = this.g, S = g.save; if (d.strip && g.map.id !== 'strip') return 'Only on The Strip. Change maps from the pause menu.'; if (d.story !== undefined && S.story.ch < d.story) return 'Mr. Valentine is not ready for you yet.'; if (d.mob && S.hit.st < 3) return 'You do not know Frankie. Keep it that way.'; const l = d.lock?.(g); if (l) return l; if (d.night && !isNight(S.time)) return 'After dark only. Sleep at home, or wait for 7 PM.'; return '' }
+  /** Everybody a character has work for, in order. */
+  from(grp: string) { return JOBS.filter(d => d.grp === grp && !d.hidden) }
+  rank(d: Def) { return d.rank || (d.story !== undefined || d.hidden ? 1 : d.mob ? 2 : 3) }
+  /** The pitch, with a reminder of last time. */
+  pitch(d: Def) { const o = this.g.save.oops[d.id]; return (d.who === 'Mr. Valentine' && this.g.life.dead ? '(Recorded some time before the soup.) ' : '') + (o && !this.g.save.jobs[d.id]?.n ? `Last time: “${o}” Let us not do that again. ` : '') + d.pitch }
+  /** Every finished job brings failed ones one step closer. Three deliveries count as a job. */
+  credit(id = '') { const S = this.g.save; if (!id) { if (++S.lf.dn % 3) return } const w: Record<string, number> = {}; for (const k in S.wait) { const n = S.wait[k] - (k === id ? 9 : 1); if (n > 0) w[k] = n } S.wait = w }
+  private lost(why: string) { const d = this.def!, S = this.g.save; if (S.jobs[d.id]?.n) return; if (!d.track) S.wait = { ...S.wait, [d.id]: this.rank(d) }; S.oops = { ...S.oops, [d.id]: why || 'You vanished.' } }
+  why(d: Def): string { const g = this.g, S = g.save, U = S.lf.unlock; if (!S.jobs[d.id]?.n) { const n = S.wait[d.id]; if (n > 0) return `${d.who} is not speaking to you. Finish ${n} more job${n > 1 ? 's' : ''} first. Three deliveries count as one.`; if (!U) { const m = (d.need || []).find(k => !S.jobs[k]?.n); if (m) return `Finish “${JOBS.find(j => j.id === m)?.name}” first.` } } if (d.strip && g.map.id !== 'strip') return 'Only on The Strip. Change maps from the pause menu.'; if (d.story !== undefined && S.story.ch < d.story && !U) return 'Mr. Valentine is not ready for you yet.'; if (d.mob && S.hit.st < 3) return 'You do not know Frankie. Keep it that way.'; const l = U && d.id !== 'pay' && !d.grp ? '' : d.lock?.(g); if (l) return l; if (d.night && !isNight(S.time)) return 'After dark only. Sleep at home, or wait for 7 PM.'; return '' }
   start(id: string) {
-    const g = this.g, d = JOBS.find(q => q.id === id)!; if (this.def) this.quit(); if (g.order && g.order.stage !== 'offer') { g.toast('Finish the delivery you have first.', 3); return false } if (g.room) { g.toast('Step outside first.', 3); return false } if (g.heat) { g.toast('Lose the police first.', 3); return false } if (this.why(d)) { g.toast(this.why(d), 4); return false }
+    const g = this.g, d = JOBS.find(q => q.id === id)!; if (this.def) this.quit(); if (g.order && g.order.stage !== 'offer') { g.toast('Finish the delivery you have first.', 3); return false } if (g.room) { if (g.room instanceof Inside) g.leave(); else { g.toast('Step outside first.', 3); return false } } if (g.heat) { g.toast('Lose the police first.', 3); return false } if (this.why(d)) { g.toast(this.why(d), 4); return false }
     g.order = null; g.paintOrder(); this.clean(); this.def = d; this.d = {}; this.i = 0; this.t = 0; this.hurtN = 0; this.steps = d.steps(this); this.begin(); g.snd.phone(); g.routeT = 0; return true
   }
   private begin() { const s = this.step; this.bar = -1; this.note = ''; this.g.routeT = 0; if (!s) return; s.on?.(); if (this.step === s) this.g.toast(typeof s.say === 'function' ? s.say() : s.say, 5) }
   next() { if (!this.def) return; this.i++; if (this.i >= this.steps.length) this.done(); else { this.g.snd.phone(); this.begin() } }
-  quit() { if (!this.def) return; this.last = this.def.id; this.clean(); this.g.toast('You walked away from the job.', 3) }
+  quit() { if (!this.def) return; this.last = this.def.id; this.lost('You walked away.'); const w = this.g.save.wait[this.def.id]; this.clean(); this.g.persist(); this.g.toast(w ? `You walked away. Finish ${w} other job${w > 1 ? 's' : ''} before you try that one again.` : 'You walked away from the job.', 4) }
   clean() {
     const g = this.g; if (this.def || this.mine.length) { for (const h of this.mine) { h.ride = h.safe = h.goon = false; h.role = ''; h.ai = null; h.keep = false; h.vis = true; h.aim = 0; if (h.st === 'npc' || h.st === 'brawl' || h.st === 'dance') { h.st = 'walk'; h.block = -1 } if (h.x > 4000 || h.x === 0) h.place(g.px + 60, g.pz + 60) } for (const v of this.cars) { v.ai = null; if (v.mode === 'npc') { v.mode = 'idle'; v.driver = false } if (v !== g.car) v.keep = false } }
-    this.mine = []; this.cars = []; this.def = null; this.steps = []; this.bar = -1; this.note = ''; g.me.carry = false; g.pets.loan = []; g.pets.sync(); this.group.traverse((o: any) => { o.geometry?.dispose() }); this.group.clear(); g.nextOrder = Math.max(g.nextOrder, 9); g.routeT = 0
+    this.mine = []; this.cars = []; this.def = null; this.steps = []; this.bar = -1; this.note = ''; g.me.carry = false; g.pets.loan = []; g.pets.sync(); g.life?.unhook(true); this.group.traverse((o: any) => { o.geometry?.dispose() }); this.group.clear(); g.nextOrder = Math.max(g.nextOrder, 9); g.routeT = 0
   }
   done() {
     const g = this.g, S = g.save, d = this.def!, x = this.d, q = x.quality ?? 1, first = !S.jobs[d.id]?.n, stars = clamp((this.t <= d.par ? 2 : 1) + (q > 0.8 && this.t <= d.par * 1.6 ? 1 : 0), 1, 3), base = x.pay ?? d.pay, pay = x.free ? 0 : Math.round(base * [0.6, 0.6, 1, 1.35][stars] * (first ? 1 : 0.5) * clamp(1 + S.karma / 500, 0.85, 1.15) / 10) * 10
-    const cut = !!d.mob && g.mob.worked(d.id); const j = S.jobs[d.id] || { s: 0, best: 0, n: 0 }, line = x.line || pick(['Nobody important got hurt.', 'You were never there.', 'The police call it "unsolved."']); S.jobs = { ...S.jobs, [d.id]: { s: Math.max(j.s, stars), best: j.best ? Math.min(j.best, Math.round(this.t)) : Math.round(this.t), n: j.n + 1 } }; if (!cut) S.cash += pay; const end = x.end as string | undefined, step = d.story !== undefined && S.story.ch === d.story
+    const cut = !!d.mob && g.mob.worked(d.id); const j = S.jobs[d.id] || { s: 0, best: 0, n: 0 }, line = x.line || pick(['Nobody important got hurt.', 'You were never there.', 'The police call it "unsolved."']); S.jobs = { ...S.jobs, [d.id]: { s: Math.max(j.s, stars), best: j.best ? Math.min(j.best, Math.round(this.t)) : Math.round(this.t), n: j.n + 1 } }; this.credit(d.id); if (!cut) S.cash += pay; const end = x.end as string | undefined, step = d.story !== undefined && S.story.ch === d.story
     this.clean(); g.snd.cash(); g.el.rStars.textContent = '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars); g.el.rWho.textContent = `${d.name}, ${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')}`; g.el.rText.textContent = line; g.el.rPay.textContent = cut ? `Frankie's bill is down to $${S.hit.owed.toLocaleString()}` : pay ? `You earned $${pay.toLocaleString()}` : 'You earned nothing but the memory'; g.el.review.dataset.on = '1'; setTimeout(() => (g.el.review.dataset.on = ''), 5600)
     if (step) { S.story = { ...S.story, ch: S.story.ch + 1, debt: Math.max(0, S.story.debt - CUT[d.story!]) }; g.phone.story() } if (d.id === 'heist') S.heist = Math.max(S.heist, x.lvl + 1); if (d.id === 'morty' && !S.fits.includes('robe')) S.fits = [...S.fits, 'robe']
     g.persist(); g.autosave(); if (end) g.phone.ending(end)
@@ -77,8 +87,8 @@ export class Missions {
     if (s.tick) { const r = s.tick(dt); if (this.step !== s) return; if (r) { this.next(); return } }
     if (!s.at || s.use || g.fade > 0 || (s.tick && !s.r)) return; const a = s.at(); if (a && this.here(a, s)) this.next()
   }
-  private here(a: Pos, s: Step) { const g = this.g, v = g.car; if (g.room || (s.foot && v) || (s.car && !v) || g.me.down) return false; return D(a, this.p) < (s.r ?? (v ? 7.5 : 3)) && Math.abs(g.py - (a.y ?? 0.15)) < 4 && (!v || !(s.slow ?? true) || v.speed < 4) }
-  goal(): { x: number; z: number; y: number; col: string } | null { if (this.g.room) return null; const a = this.step?.at?.(); return a ? { x: a.x, z: a.z, y: a.y ?? 0.15, col: a.col || GOLD } : null }
+  private here(a: Pos, s: Step) { const g = this.g, v = g.car; if (s.room ? (g.room as any)?.door?.id !== s.room : g.room || false) return false; if (s.room) return D(a, g.me) < (s.r ?? 2.2) && !g.me.down; if ((s.foot && v) || (s.car && !v) || g.me.down) return false; return D(a, this.p) < (s.r ?? (v ? 7.5 : 3)) && Math.abs(g.py - (a.y ?? 0.15)) < 4 && (!v || !(s.slow ?? true) || v.speed < 4) }
+  goal(): { x: number; z: number; y: number; col: string } | null { const g = this.g, s = this.step; if (s?.room && (g.room as any)?.door?.id !== s.room) { if (g.room) return null; const p = g.life.place(s.room) || (['favors', 'penthouse'].includes(s.room) ? g.city.casinos.find(c => c.name === (s.room === 'favors' ? 'THE FLUXOR' : 'THE SPLAT')) : null); return p ? { x: p.x, z: p.z, y: 0.15, col: GOLD } : null } if (g.room && !s?.room) return null; const a = s?.at?.(); return a ? { x: a.x, z: a.z, y: a.y ?? 0.15, col: a.col || GOLD } : null }
   /** E or the action button. */
   ready(): Step | null { const s = this.step, a = s?.at?.(); return s?.use && s.act && a && this.here(a, s) ? s : null }
   use() { const s = this.ready(); if (s) { s.use!(); return true } return !!this.d.extra?.(true) }
@@ -127,7 +137,7 @@ const crate = () => { const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeome
 /** The next bit of trouble from the back seat. */
 const heckle = (m: Missions, o: Human | Vehicle, l: string[], dt: number, every = 7) => { if ((m.d.hk = (m.d.hk ?? 3) - dt) < 0) { m.d.hk = every + Math.random() * 4; m.say(o, pick(l), 3.2) } }
 
-export const JOBS: Def[] = [
+const BASE: Def[] = [
   // ---------- the story ----------
   { id: 'lunch', name: 'Lunch for Mr. Valentine', who: 'Mr. Valentine', story: 0, strip: true, pay: 1500, par: 190, limit: 340, pitch: 'Your Uncle Ray borrowed a million dollars from me, then took a long nap in the desert. Debt runs in families. So does lunch. Steak, medium rare, The Splat.', steps: m => { const g = m.g, s = g.city.shops.find(q => q.r.name === 'THE LAST SUPPERETTE') || g.city.shops[0], d = g.city.casinos.find(c => c.name === 'THE SPLAT')!; m.d.quality = 1; m.d.bump = (n: number) => { if (n > 7) m.d.quality -= 0.12 }; m.d.line = '“Medium rare. Good. The last driver brought it well done. So we did him well done.”'; return [
     { say: 'Pick up a steak at The Last Supperette', at: () => s }, { say: 'Take it to the front door of The Splat', sub: 'Hot, whole, and on time', foot: true, on: () => { g.me.carry = true; g.me.bagc = [0.5, 0.03, 0.04] }, at: () => ({ ...d, col: TEAL }), act: 'Hand over the steak', use: () => m.next() }] } },
@@ -199,5 +209,6 @@ function runaway(m: Missions): Step[] {
   return [{ say: 'Get to the airport. Do not stop.', sub: 'Every man he has is coming', on: () => { x.w = 0; x.n = 0; m.goons(3, m.p, 14) }, at: () => { const v = g.vs.filter(q => q.plane && !q.dead).sort((a, b) => D(a, m.p) - D(b, m.p))[0]; return v || g.city.air.gate }, tick: dt => { if ((x.w -= dt) < 0 && m.cars.filter(q => q.hp > 0).length < 4 && x.n < 12) { x.w = 9; x.n++; const p = m.walk(m.p, 55, 110), c = m.curb(p), v = m.car('sedan', 0x08080a, c.x, c.z, c.h); v.mode = 'npc'; v.driver = true; v.ai = (t: number) => { if (v.hp > 0 && D(v, m.p) < 300) m.nav(v, g.px, g.pz, 24, t); else v.drive(t, 0, 0, true, 0, g.city) }; m.say(v, pick(['Mr. Valentine sends flowers!', 'Smile for the obituary!']), 3) } for (const v of [...m.cars]) if (D(v, m.p) > 260 && v !== g.car) { m.cars.splice(m.cars.indexOf(v), 1); g.vs = g.vs.filter(q => q !== v); g.e.scene.remove(v.root) } return !!g.car?.plane } },
     { say: 'Take off and climb', sub: 'Do not look back at the lights', tick: () => { m.bar = clamp(g.py / 110, 0, 1); m.barT = 'Altitude'; return !!g.car?.plane && g.py > 110 } }]
 }
-export const STORY = JOBS.filter(j => j.story !== undefined && !j.hidden), SIDE = JOBS.filter(j => j.story === undefined && !j.mob), MOB = JOBS.filter(j => j.mob), FINALE = JOBS.filter(j => j.hidden)
+export const JOBS: Def[] = [...BASE, ...MORE]
+export const STORY = JOBS.filter(j => j.story !== undefined && !j.hidden), SIDE = JOBS.filter(j => j.story === undefined && !j.mob && !j.grp), MOB = JOBS.filter(j => j.mob), FINALE = JOBS.filter(j => j.hidden)
 void BIZ; void TAB; void rgb

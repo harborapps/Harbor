@@ -62,6 +62,10 @@ export const YELLS = {
   rage: ['You\'re DEAD, delivery boy!', 'I have road rage AND insurance!', 'Come back here!'],
   brawl: ['You want some?', 'I took one karate class!', 'Say that again!'],
   drunk: ['Is this the pool?', 'I\'m up forty dollars!', 'Taxi! ...You\'re not a taxi.', 'WOOOOO!'],
+  nice: ['Hey, it is you! You are the good one!', 'You brought my mother soup. She talks about you.', 'Best delivery in town, right here!', 'You need anything? Directions? A kidney?', 'Good to see you, friend!', 'My kid wants to be you. We are talking to him.'],
+  nicecat: ['Hey! Can I pet him?', 'Who is a big scary baby? YOU are!', 'He looks so well fed! ...He IS well fed, right?', 'Aw, he remembered me!', 'If he is with you, he is fine by me.'],
+  wave: ['Hey! Looking good!', 'Honk honk, friend!', 'There goes a good one!'],
+  sorry: ['Oh! Sorry, my fault!', 'No, no, you go ahead!', 'You can bump into me any time!'],
   cop: ['Stop right there!', 'Drop the noodles!', 'Pull over!'],
 }
 export const ADS: [string, string, string][] = [

@@ -31,7 +31,7 @@ export class Phone {
   private t = 4
   tick(dt: number) {
     const g = this.g, S = g.save; if ((this.t -= dt) > 0) return; this.t = 5; if (S.done >= 1 && !g.mis.on && !g.panel) this.story(); if (g.mis.on) return
-    for (const j of JOBS) { if (j.hidden || j.mob || j.story !== undefined || S.sent.includes(j.id) || j.lock?.(g) || (j.strip && g.map.id !== 'strip')) continue; if (Math.random() < 0.09) { S.sent = [...S.sent, j.id]; this.text(j.who, j.pitch); g.toast(`New text from ${j.who}.`, 4) } return }
+    const n0 = Math.floor(Math.random() * JOBS.length); for (const j of [...JOBS.slice(n0), ...JOBS.slice(0, n0)]) { if (j.hidden || j.mob || j.story !== undefined || S.sent.includes(j.id) || j.lock?.(g) || (j.strip && g.map.id !== 'strip') || (j.grp && (g.mis.why(j) || j.grp === 'track'))) continue; if (Math.random() < (j.grp ? 0.055 : 0.09)) { S.sent = [...S.sent, j.id]; this.text(j.who, j.pitch); g.toast(`New text from ${j.who}.`, 4) } return }
   }
   /** Money toward the tab. */
   pay(n: number) { const S = this.g.save, k = Math.min(n, S.cash, S.story.debt); if (k <= 0) return; S.cash -= k; S.story = { ...S.story, debt: S.story.debt - k }; this.g.snd.cash(); this.g.persist() }

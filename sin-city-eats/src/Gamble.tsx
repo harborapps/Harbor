@@ -5,6 +5,7 @@ import { CarLot, Dancer } from './ShopPanels'
 import { Charity } from './Charity'
 import { Closet, Ending, Garage, PhoneApp } from './PhoneApp'
 import { HitOrder, MobBill } from './Hit'
+import { TalkBox } from './Talk'
 import { Haggle } from './Haggle'
 import { RouletteTable } from './Roulette'
 import type { Spot } from './casino'
@@ -15,9 +16,9 @@ export function Gamble({ game, spot, cash, onClose }: { game: Game; spot: Spot; 
   const pay = (n: number) => { game.save.cash += n; if (n > 0) game.snd.cash(); game.persist() }
   return (
     <div className="sce-gam"><div className="sce-felt" data-k={spot.k}>
-      <div className="sce-row"><b className="sce-gname">{spot.name}</b><span className="sce-gcash">${cash.toLocaleString()}</span></div>
-      {spot.k === 'hit' ? <HitOrder game={game} cash={cash} /> : spot.k === 'mob' ? <MobBill game={game} cash={cash} /> : spot.k === 'phone' ? <PhoneApp game={game} cash={cash} onClose={onClose} /> : spot.k === 'end' ? <Ending id={spot.tab!} /> : spot.k === 'closet' ? <Closet game={game} cash={cash} /> : spot.k === 'garage' ? <Garage game={game} cash={cash} /> : spot.k === 'charity' ? <Charity game={game} cash={cash} /> : spot.k === 'haggle' ? <Haggle game={game} /> : spot.k === 'roulette' ? <RouletteTable game={game} spot={spot} cash={cash} /> : spot.k === 'car' ? <CarLot game={game} spot={spot} cash={cash} /> : spot.k === 'dancer' ? <Dancer game={game} spot={spot} cash={cash} onClose={onClose} /> : spot.k === 'pets' ? <PetShop game={game} cash={cash} /> : spot.k === 'slot' ? <Slot game={game} spot={spot} cash={cash} pay={pay} /> : spot.k === 'blackjack' ? <BJ cash={cash} pay={pay} /> : <Pk unit={spot.price} cash={cash} pay={pay} />}
-      <button className="sce-alt sce-leave" onClick={onClose}>{spot.k === 'phone' ? 'Put it away' : spot.k === 'end' ? 'Keep playing' : spot.k === 'closet' || spot.k === 'garage' ? 'Done' : spot.k === 'pets' ? 'Leave the store' : 'Walk away'}</button>
+      <div className="sce-row"><b className="sce-gname">{spot.k === 'talk' ? '' : spot.name}</b><span className="sce-gcash">${cash.toLocaleString()}</span></div>
+      {spot.k === 'talk' ? <TalkBox game={game} first={spot.talk} onClose={onClose} /> : spot.k === 'hit' ? <HitOrder game={game} cash={cash} /> : spot.k === 'mob' ? <MobBill game={game} cash={cash} /> : spot.k === 'phone' ? <PhoneApp game={game} cash={cash} onClose={onClose} /> : spot.k === 'end' ? <Ending id={spot.tab!} /> : spot.k === 'closet' ? <Closet game={game} cash={cash} /> : spot.k === 'garage' ? <Garage game={game} cash={cash} /> : spot.k === 'charity' ? <Charity game={game} cash={cash} /> : spot.k === 'haggle' ? <Haggle game={game} /> : spot.k === 'roulette' ? <RouletteTable game={game} spot={spot} cash={cash} /> : spot.k === 'car' ? <CarLot game={game} spot={spot} cash={cash} /> : spot.k === 'dancer' ? <Dancer game={game} spot={spot} cash={cash} onClose={onClose} /> : spot.k === 'pets' ? <PetShop game={game} cash={cash} /> : spot.k === 'slot' ? <Slot game={game} spot={spot} cash={cash} pay={pay} /> : spot.k === 'blackjack' ? <BJ cash={cash} pay={pay} /> : <Pk unit={spot.price} cash={cash} pay={pay} />}
+      {spot.k !== 'talk' && <button className="sce-alt sce-leave" onClick={onClose}>{spot.k === 'phone' ? 'Put it away' : spot.k === 'end' ? 'Keep playing' : spot.k === 'closet' || spot.k === 'garage' ? 'Done' : spot.k === 'pets' ? 'Leave the store' : 'Walk away'}</button>}
     </div></div>
   )
 }

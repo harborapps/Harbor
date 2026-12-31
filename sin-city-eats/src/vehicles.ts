@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { LOOKS, dress } from './cars'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { City } from './city'
 import { Geo, clamp, damp, mat, rgb, type RGB } from './util'
@@ -24,11 +25,22 @@ export const SPECS: Record<string, Spec> = {
   limo: S({ id: 'limo', name: 'Prom Limo', L: 8.6, W: 1.95, H: 1.46, hood: 2.8, roofF: 2.1, roofR: -2.9, deck: -3.6, base: 6.2, vmax: 32, acc: 6, grip: 0.8, mass: 1.9 }),
   police: S({ id: 'police', name: 'Definitely Not Yours', L: 4.95, W: 1.92, H: 1.48, vmax: 46, acc: 12, grip: 1.15, mass: 1.3 }),
   scooter: S({ id: 'scooter', name: 'Tip Jar Scooter', L: 1.9, W: 0.7, H: 1.1, wr: 0.27, base: 1.3, vmax: 27, acc: 9, grip: 1.3, mass: 0.25, kind: 'moto', seat: 0.78 }),
+  wrex: S({ id: 'wrex', name: 'Suparoo Impractical WREX', L: 4.42, W: 1.8, H: 1.42, belt: 0.88, nose: 0.68, hood: 0.92, roofF: 0.2, roofR: -0.95, deck: -1.55, tail: 0.9, wr: 0.34, base: 2.55, vmax: 56, acc: 16, grip: 1.42, mass: 1.02 }),
+  stain: S({ id: 'stain', name: 'Stainless Mistake', L: 5.7, W: 2.05, H: 1.82, belt: 1.06, nose: 0.92, hood: 1.9, roofF: 0.35, roofR: 0.15, deck: -2.5, tail: 1.16, wr: 0.44, base: 3.6, vmax: 47, acc: 17, grip: 0.95, mass: 2 }),
+  volt: S({ id: 'volt', name: 'Volt-Face', L: 4.8, W: 1.88, H: 1.4, belt: 0.84, nose: 0.6, hood: 1.15, roofF: 0.1, roofR: -1.2, deck: -2, tail: 0.86, wr: 0.36, base: 2.9, vmax: 54, acc: 20, grip: 1.15, mass: 1.35 }),
+  rear: S({ id: 'rear', name: 'Rear Admiral', L: 4.45, W: 1.9, H: 1.28, belt: 0.8, nose: 0.62, hood: 0.85, roofF: 0.12, roofR: -0.75, deck: -1.95, tail: 0.72, wr: 0.35, base: 2.45, vmax: 63, acc: 17, grip: 1.45, mass: 0.98 }),
+  jeape: S({ id: 'jeape', name: 'The Jeape', L: 4.1, W: 1.86, H: 1.8, belt: 1.08, nose: 1.02, hood: 0.75, roofF: 0.55, roofR: 0.5, deck: 0.42, tail: 1.05, wr: 0.43, base: 2.5, vmax: 34, acc: 9.5, grip: 1.12, mass: 1.25 }),
+  low: S({ id: 'low', name: 'Lowrider', L: 5.4, W: 2, H: 1.3, belt: 0.82, nose: 0.7, hood: 1, roofF: 0.35, roofR: -0.95, deck: -1.5, tail: 0.84, wr: 0.31, base: 3.1, vmax: 34, acc: 8, grip: 0.85, mass: 1.4 }),
+  van: S({ id: 'van', name: 'Minivan of Shame', L: 4.95, W: 1.94, H: 1.78, belt: 1.02, nose: 0.76, hood: 1.55, roofF: 0.75, roofR: -2.05, deck: -2.35, tail: 1.05, wr: 0.34, base: 2.95, vmax: 58, acc: 15, grip: 1, mass: 1.3 }),
+  tow: S({ id: 'tow', name: 'Tow Truck', L: 6.2, W: 2.12, H: 2.1, belt: 1.24, nose: 1.1, hood: 1.75, roofF: 1.3, roofR: 0.1, deck: -0.05, tail: 0.9, wr: 0.44, base: 3.8, vmax: 34, acc: 9, grip: 0.9, mass: 2.1, bed: true }),
+  hearse: S({ id: 'hearse', name: 'Hearse', L: 5.9, W: 1.92, H: 1.62, belt: 0.94, nose: 0.76, hood: 1.2, roofF: 0.5, roofR: -2.5, deck: -2.75, tail: 0.96, wr: 0.34, base: 3.5, vmax: 37, acc: 8, grip: 0.85, mass: 1.6 }),
+  cement: S({ id: 'cement', name: 'Cement Truck', L: 7.4, W: 2.4, H: 2.5, belt: 1.45, nose: 1.3, hood: 2.7, roofF: 2.35, roofR: 1.1, deck: 0.95, tail: 0.9, wr: 0.5, base: 4.4, vmax: 25, acc: 6, grip: 0.8, mass: 3.4, bed: true }),
+  cattle: S({ id: 'cattle', name: 'Cattle Truck', L: 7.2, W: 2.2, H: 2.2, belt: 1.3, nose: 1.15, hood: 2.4, roofF: 2, roofR: 0.75, deck: 0.6, tail: 0.95, wr: 0.46, base: 4.4, vmax: 28, acc: 7, grip: 0.82, mass: 2.6, bed: true }),
   heli: S({ id: 'heli', name: 'Heli-Tours Chopper', L: 6, W: 2.4, H: 2.8, vmax: 48, acc: 14, mass: 2, kind: 'heli' }),
   plane: S({ id: 'plane', name: 'Crop Duster-ish', L: 7.4, W: 1.5, H: 2.2, belt: 1.2, vmax: 58, acc: 9, mass: 2, kind: 'plane' }),
   jet: S({ id: 'jet', name: 'Not-So-Private Jet', L: 11, W: 2, H: 2.7, belt: 1.5, vmax: 88, acc: 13, mass: 4, kind: 'plane' }),
 }
-export const SUPERS = ['super', 'strega', 'corsaro', 'kessler', 'monarch'], HOTPAINT = [0xff5a00, 0xe8c500, 0xc00f1c, 0x17a35a, 0x5a1bb0, 0xf0f0f0, 0x0f7fd8, 0x18191c]
+export const SUPERS = ['super', 'strega', 'corsaro', 'kessler', 'monarch'], ODD = ['jeape', 'low', 'van', 'volt', 'stain', 'rear', 'wrex', 'soobie', 'ffiddy', 'civvy'], HOTPAINT = [0xff5a00, 0xe8c500, 0xc00f1c, 0x17a35a, 0x5a1bb0, 0xf0f0f0, 0x0f7fd8, 0x18191c]
 export const PAINTS = [0xb8bcc4, 0x15161a, 0xe9e9e6, 0x7a0f16, 0x12305e, 0x2f4a3a, 0x6a6f78, 0xa4602a, 0x3d2350]
 interface Model { paint: THREE.BufferGeometry; trim: THREE.BufferGeometry; glass: THREE.BufferGeometry; glow: THREE.BufferGeometry; wheels: [number, number][] }
 const cache = new Map<string, Model>()
@@ -48,21 +60,21 @@ function model(s: Spec): Model {
   if (s.kind === 'car') {
     const a = s.wr + 0.07, y0 = bot, dx = Math.sqrt(Math.max(0, a * a - (s.wr - y0) ** 2)), an = Math.asin((s.wr - y0) / a), sh = new THREE.Shape()
     sh.moveTo(-hl + 0.1, y0); sh.lineTo(zr - dx, y0); sh.absarc(zr, s.wr, a, Math.PI + an, -an, true); sh.lineTo(zf - dx, y0); sh.absarc(zf, s.wr, a, Math.PI + an, -an, true); sh.lineTo(hl - 0.12, y0)
-    sh.quadraticCurveTo(hl + 0.03, y0 + 0.12, hl - 0.02, s.nose * 0.78); sh.quadraticCurveTo(hl - 0.08, s.nose, hl - 0.38, s.nose + 0.05); sh.quadraticCurveTo((hl + s.hood) / 2, s.belt * 0.98, s.hood, s.belt)
+    const sq = LOOKS[s.id]?.sq || 0, bx = (a: number, c: number) => a + (c - a) * sq; sh.quadraticCurveTo(hl + 0.03, y0 + 0.12, hl - 0.02, s.nose * bx(0.78, 0.94)); sh.quadraticCurveTo(hl - bx(0.08, 0.03), s.nose * bx(1, 1.02), hl - bx(0.38, 0.12), s.nose + bx(0.05, 0.02)); if (s.id === 'stain') sh.lineTo(s.hood, s.belt); else sh.quadraticCurveTo((hl + s.hood) / 2, s.belt * bx(0.98, 0.985) + (s.nose - s.belt) * sq * 0.35, s.hood, s.belt)
     if (s.bed) { sh.lineTo(s.deck, s.belt); sh.lineTo(s.deck - 0.02, s.belt - 0.42); sh.lineTo(-hl + 0.12, s.belt - 0.42); sh.lineTo(-hl + 0.1, s.tail); sh.lineTo(-hl, s.tail) } else { sh.lineTo(s.deck, s.belt + 0.02); sh.quadraticCurveTo((s.deck - hl) / 2, s.belt + 0.05, -hl + 0.08, s.tail) }
     sh.quadraticCurveTo(-hl - 0.05, s.tail * 0.7, -hl + 0.1, y0)
     paint.add(hull(sh, s.W, 0.13, s.L, s.belt, s.H, 0), null, w)
     if (s.bed) for (const q of [-1, 1]) paint.add(new THREE.BoxGeometry(0.1, 0.42, hl + s.deck - 0.1), mat(q * (hw - 0.09), s.belt - 0.2, (s.deck - hl) / 2), w)
-    const cab = (i: number, y1: number) => { const k = new THREE.Shape(); k.moveTo(s.hood - 0.03 - i, s.belt - 0.06); k.quadraticCurveTo((s.hood + s.roofF) / 2 + 0.03, (s.belt + s.H) / 2 + 0.05, s.roofF, y1); k.quadraticCurveTo((s.roofF + s.roofR) / 2, y1 + 0.05, s.roofR, y1 - 0.02); k.quadraticCurveTo((s.roofR + s.deck) / 2 - 0.05, (s.belt + s.H) / 2 + 0.02, s.deck + 0.04 + i, s.belt - 0.06); k.closePath(); return k }
+    const cab = (i: number, y1: number) => { const k = new THREE.Shape(); k.moveTo(s.hood - 0.03 - i, s.belt - 0.06); k.quadraticCurveTo((s.hood + s.roofF) / 2 + 0.03 * (1 - sq), (s.belt + s.H) / 2 + 0.05 * (1 - sq), s.roofF, y1); k.quadraticCurveTo((s.roofF + s.roofR) / 2, y1 + 0.05 * (1 - sq), s.roofR, y1 - 0.02 * (1 - sq)); k.quadraticCurveTo((s.roofR + s.deck) / 2 - 0.05 * (1 - sq), (s.belt + s.H) / 2 + 0.02 * (1 - sq), s.deck + 0.04 + i, s.belt - 0.06); k.closePath(); return k }
     glass.add(hull(cab(0, s.H - 0.045), s.W - 0.14, 0.07, s.L, s.belt, s.H, 0.24), null, [0.02, 0.025, 0.03])
     // roof panel and pillars
     const rw = (s.W - 0.1) * 0.77; paint.add(new THREE.BoxGeometry(rw, 0.05, s.roofF - s.roofR + 0.06), mat(0, s.H - 0.01, (s.roofF + s.roofR) / 2), w)
     const pil = (z0: number, z1: number, t: number) => { for (const q of [-1, 1]) { const g = new THREE.BufferGeometry(), x0 = q * (hw - 0.075), x1 = q * rw / 2, y1 = s.H, y0 = s.belt - 0.02, v = [x0, y0, z0 + t, x0, y0, z0 - t, x1, y1, z1 - t, x0, y0, z0 + t, x1, y1, z1 - t, x1, y1, z1 + t]; if (q < 0) for (let i = 0; i < 18; i += 9) for (let k = 0; k < 3; k++) { const m = v[i + 3 + k]; v[i + 3 + k] = v[i + 6 + k]; v[i + 6 + k] = m } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); paint.add(g, null, w) } }
-    pil(s.hood - 0.05, s.roofF, 0.05); pil(s.deck + 0.06, s.roofR, 0.1); if (s.roofF - s.roofR > 0.9) { const m = (s.roofF + s.roofR) / 2 - 0.05; pil(m, m, 0.05) } if (s.id === 'limo') for (const z of [1, -1.4]) pil(z, z, 0.06)
+    pil(s.hood - 0.05, s.roofF, 0.05); pil(s.deck + 0.06, s.roofR, 0.1); if (s.roofF - s.roofR > 0.9) { const m = (s.roofF + s.roofR) / 2 - 0.05; pil(m, m, 0.05) } if (s.id === 'limo') for (const z of [1, -1.4]) pil(z, z, 0.06); if (s.id === 'van' || s.id === 'hearse') pil(-1.35, -1.35, 0.06)
     const box = (g: Geo, W: number, H: number, D: number, x: number, y: number, z: number, col: RGB, ry = 0) => g.add(new THREE.BoxGeometry(W, H, D), mat(x, y, z, ry), col)
-    box(trim, s.W * 0.86, 0.16, s.L - 0.5, 0, bot, 0, DK); box(trim, s.W * 0.5, 0.16, 0.08, 0, s.nose * 0.66, hl - 0.015, DK); box(trim, s.W * 0.8, 0.1, 0.1, 0, bot + 0.06, hl - 0.06, DK); box(trim, s.W * 0.78, 0.14, 0.08, 0, bot + 0.1, -hl + 0.05, DK); box(trim, 0.5, 0.13, 0.03, 0, s.tail * 0.62, -hl - 0.015, [0.7, 0.7, 0.66])
+    box(trim, s.W * 0.86, 0.16, s.L - 0.5, 0, bot, 0, DK); const plain = !dress(s, { paint, trim, glass, glow }, zf, zr); if (plain) box(trim, s.W * 0.5, 0.16, 0.08, 0, s.nose * 0.66, hl - 0.015, DK); box(trim, s.W * 0.8, 0.1, 0.1, 0, bot + 0.06, hl - 0.06, DK); box(trim, s.W * 0.78, 0.14, 0.08, 0, bot + 0.1, -hl + 0.05, DK); box(trim, 0.5, 0.13, 0.03, 0, s.tail * 0.62, -hl - 0.015, [0.7, 0.7, 0.66])
     for (const q of [-1, 1]) {
-      box(glow, 0.4, 0.1, 0.2, q * (hw - 0.36), s.nose * 0.88, hl - 0.12, [3.2, 3.1, 2.7], q * 0.2); box(glow, 0.44, 0.09, 0.16, q * (hw - 0.38), s.tail * 0.84, -hl + 0.02, [2.8, 0.05, 0.04], -q * 0.1); box(trim, s.W * 0.4, 0.12, 0.1, 0, s.tail * 0.84, -hl - 0.01, DK)
+      if (plain) box(glow, 0.4, 0.1, 0.2, q * (hw - 0.36), s.nose * 0.88, hl - 0.12, [3.2, 3.1, 2.7], q * 0.2); if (plain) { box(glow, 0.44, 0.09, 0.16, q * (hw - 0.38), s.tail * 0.84, -hl + 0.02, [2.8, 0.05, 0.04], -q * 0.1); box(trim, s.W * 0.4, 0.12, 0.1, 0, s.tail * 0.84, -hl - 0.01, DK) }
       box(paint, 0.17, 0.11, 0.12, q * (hw + 0.05), s.belt + 0.09, s.hood - 0.28, w); box(trim, 0.012, 0.022, 0.2, q * (hw - 0.005), s.belt - 0.17, -0.25, CH); box(trim, 0.012, 0.5, 0.012, q * (hw - 0.012), s.belt - 0.33, 0.55 * (s.L / 4.5), DK); box(trim, 0.012, 0.5, 0.012, q * (hw - 0.012), s.belt - 0.33, -0.5, DK); trim.add(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8).rotateX(Math.PI / 2), mat(q * hw * 0.55, bot + 0.02, -hl + 0.02), CH)
     }
     if (s.wing) { box(paint, s.W * 0.92, 0.04, 0.32, 0, s.tail + 0.28, -hl + 0.22, w); for (const q of [-1, 1]) box(trim, 0.04, 0.3, 0.14, q * 0.55, s.tail + 0.13, -hl + 0.26, DK) }
@@ -108,10 +120,12 @@ export class Vehicle {
   hp = 100; steer = 0; roll = 0; pitch = 0; spin = 0; lat = 0; slip = 0; f = 0; wheelRot = 0; siren = false; kick = 0; dead = false; keep = false
   // traffic path state
   i = 0; j = 0; dx = 0; dz = 1; turn: null | { p: number[]; t: number; len: number; dx: number; dz: number } = null; lane = 0; want = 11; reckless = false; wait = 0; driver = true; honked = 0
-  stuck = 0; rev = 0; life = 0; officer = false; scared = false; own: unknown = null; ai: ((dt: number) => void) | null = null; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; prop?: THREE.Mesh; rpm = 0; mission = 0
+  stuck = 0; rev = 0; life = 0; officer = false; scared = false; own: unknown = null; ai: ((dt: number) => void) | null = null; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; prop?: THREE.Mesh; rpm = 0; mission = 0; rim = 0xffffff; towed: Vehicle | null = null; tow: Vehicle | null = null; yard = false; trunk: { who: string; cold: boolean }[] = []; private pt!: THREE.Mesh
+  recolor(c: number) { this.color = c; if (this.s.id !== 'oro') this.pt.material = paintMat(c) }
   constructor(type: string, public color: number) {
+    if (type === 'wrex') this.rim = 0xffb01c;
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
-    add(m.paint, type === 'oro' ? goldMat : ['civvy', 'ffiddy', 'soobie'].includes(type) ? rustMat(color) : paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
+    this.pt = add(m.paint, type === 'oro' ? goldMat : ['civvy', 'ffiddy', 'soobie'].includes(type) ? rustMat(color) : paintMat(color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
     if (type === 'police') for (const q of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: q < 0 ? new THREE.Color(5, 0.2, 0.2) : new THREE.Color(0.25, 0.6, 6) })); b.position.set(q * 0.3, this.s.H + 0.13, -0.35); this.body.add(b); this.bars.push(b) }
     if (type === 'plane') { const p = new Geo(); for (const q of [0, 1]) p.add(new THREE.BoxGeometry(0.16, 2.1, 0.05), mat(0, 0, 0, 0, 1, 1, 1, 0, q * Math.PI / 2), [0.08, 0.07, 0.06]); this.prop = new THREE.Mesh(p.geometry(), trimMat); this.prop.position.set(0, 1.25, this.s.L * 0.565); this.body.add(this.prop) }
     if (type === 'heli') { if (!rotorGeo) { const g = new Geo(); for (let i = 0; i < 4; i++) g.add(new THREE.BoxGeometry(0.22, 0.03, 4.4), mat(0, 0, 0, i * Math.PI / 2).multiply(mat(0, 0, 2.2)), [0.06, 0.06, 0.07]); rotorGeo = g.geometry() } this.rotor = new THREE.Mesh(rotorGeo, trimMat); this.rotor.position.y = 2.95; this.tailRotor = new THREE.Mesh(rotorGeo, trimMat); this.tailRotor.scale.setScalar(0.19); this.tailRotor.rotation.z = Math.PI / 2; this.tailRotor.position.set(0.18, 2.2, -4.75); this.body.add(this.rotor, this.tailRotor) }
@@ -161,7 +175,7 @@ export class Vehicle {
     for (const k of o > 2 ? [1, 0, -1] : o ? [1, -1] : [0]) { const p = { x: this.x + sy * o * k, z: this.z + cy * o * k }, ox = p.x, oz = p.z; if (city.hash.push(p, this.y, r, n)) { this.x += p.x - ox; this.z += p.z - oz; const vn = this.vx * n.nx + this.vz * n.nz; if (vn < 0) { im = Math.max(im, -vn); this.vx -= n.nx * vn * 1.22; this.vz -= n.nz * vn * 1.22; this.spin += clamp((sy * n.nz - cy * n.nx) * -k * vn * -0.09, -1.6, 1.6) } } }
     if (im > 1) this.kick = Math.max(this.kick, im); return im
   }
-  circles() { const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 7 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
+  circles() { const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
   sync(dt: number, t = 0) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h; this.body.rotation.set(this.pitch, 0, this.roll); this.wheelRot += this.f * dt / this.s.wr
     if (this.rotor) { this.rotor.rotation.y += dt * (this.mode === 'player' || this.y > 1 ? 26 : 0); this.tailRotor!.rotation.x += dt * (this.mode === 'player' ? 40 : 0) }
@@ -169,6 +183,7 @@ export class Vehicle {
     if (this.bars.length) { const b = Math.floor(t * 7) % 2; this.bars[0].visible = this.siren && !b; this.bars[1].visible = this.siren && !!b }
   }
 }
+const RIM = new THREE.Color()
 /** All wheels in the scene, drawn as one instanced mesh. */
 export class Wheels {
   mesh: THREE.InstancedMesh; private o = new THREE.Object3D()
@@ -177,5 +192,5 @@ export class Wheels {
     for (let i = 0; i < 5; i++) for (const q of [-1, 1]) g.add(new THREE.BoxGeometry(0.03, 0.22, 0.055), new THREE.Matrix4().makeRotationX(i * Math.PI * 0.4).multiply(mat(q * 0.085, 0.11, 0)), [0.55, 0.55, 0.58]); g.add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 10).rotateZ(Math.PI / 2), null, [0.4, 0.4, 0.42])
     this.mesh = new THREE.InstancedMesh(g.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45 }), max); this.mesh.frustumCulled = false
   }
-  update(vs: Vehicle[]) { let n = 0; const o = this.o; o.rotation.order = 'YXZ'; for (const v of vs) { const m = cache.get(v.s.id)!, a = Math.sin(v.h), b = Math.cos(v.h); for (const [x, z] of m.wheels) { if (n >= this.max) break; o.position.set(v.x + b * x + a * z, v.y + v.s.wr, v.z - a * x + b * z); o.rotation.set(v.wheelRot, v.h + (z > 0 ? v.steer * 0.42 : 0), v.s.kind === 'moto' ? v.roll : 0); const k = v.s.wr / 0.335; o.scale.set(v.s.kind === 'moto' ? 0.55 : 1, k, k); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix) } } this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true }
+  update(vs: Vehicle[]) { let n = 0; const o = this.o; o.rotation.order = 'YXZ'; for (const v of vs) { const m = cache.get(v.s.id)!, a = Math.sin(v.h), b = Math.cos(v.h); for (const [x, z] of m.wheels) { if (n >= this.max) break; o.position.set(v.x + b * x + a * z, v.y + v.s.wr, v.z - a * x + b * z); o.rotation.set(v.wheelRot, v.h + (z > 0 ? v.steer * 0.42 : 0), v.s.kind === 'moto' ? v.roll : 0); const k = v.s.wr / 0.335; o.scale.set(v.s.kind === 'moto' ? 0.55 : 1, k, k); o.updateMatrix(); this.mesh.setColorAt(n, RIM.set(v.rim)); this.mesh.setMatrixAt(n++, o.matrix) } } this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true }
 }
