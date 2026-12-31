@@ -3,35 +3,23 @@ import type { Block, City, Front, Road } from './city'
 import { FAST } from './fast'
 import { mat, mulberry, rgb, shuffle, type Box, type RGB } from './util'
 
-/** Everything outside the original city: homes, estates, the trailer park, the speedway, and a lot of desert. */
+/** Everything outside the original city: homes, estates, the trailer park, and a lot of desert. */
 export interface Place { id: string; name: string; kind: string; x: number; z: number; nx: number; nz: number; y: number; col: string; halo: boolean; v: number }
 export interface Gate { id: string; box: Box; mesh: THREE.Mesh; x: number; z: number; nx: number; nz: number; a: number; want: boolean; cx: number; cz: number; w: number; d: number }
 type P2 = { x: number; z: number }
 const W: RGB = [1, 1, 1], D = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.z - b.z)
-/** Grid positions of the special blocks, counted from the northwest corner of the whole map. */
-const AIR = 12, SP = { i: 5, j: 16, n: 3 }, MEET = 8
+/** What stands along the north edge, west to east: kind, and how many city blocks wide. The speedway is parked for now; see speedway() and meet(). */
+const NORTH: [string, number][] = [['estate', 2], ['estate', 2], ['homes', 1], ['homes', 1], ['trailers', 1], ['towyard', 1], ['farm', 1]]
 
-/** Adds the outskirts' streets and blocks around the finished city grid. */
+/** Adds one row of blocks north of the finished city grid, and a column for the ranch above the airport. */
 export function extend(c: City) {
-  const w = c.cfg.roadW, nx = c.cfg.nx, nz = c.cfg.nz; c.off = 2
-  const pre = (R: Road[], ds: number[]) => { for (const d of ds) { const f = R[0]; R.unshift({ c: f.c - f.w / 2 - d - w / 2, w, main: false }) } }, post = (R: Road[], ds: number[]) => { for (const d of ds) { const l = R[R.length - 1]; R.push({ c: l.c + l.w / 2 + d + w / 2, w, main: false }) } }
-  pre(c.rx, [122, 128]); post(c.rx, [98, 98, 150, 104]); pre(c.rz, [112, 118]); post(c.rz, [102, 102, 124, 124, 104])
-  for (const b of c.blocks) { b.i += 2; b.j += 2 }
-  c.X0 = c.rx[0].c - w / 2; c.X1 = c.rx[c.rx.length - 1].c + w / 2; c.Z0 = c.rz[0].c - w / 2; c.Z1 = c.rz[c.rz.length - 1].c + w / 2
-  const cell = (i: number, j: number, type: string, ni = 1, nj = 1) => { const a = c.rx[i], b = c.rx[i + ni], d = c.rz[j], e = c.rz[j + nj]; c.blocks.push({ x0: a.c + a.w / 2, x1: b.c - b.w / 2, z0: d.c + d.w / 2, z1: e.c - e.w / 2, i, j, type }) }
-  for (let j = 0; j < c.rz.length - 1; j++) for (let i = 0; i < c.rx.length - 1; i++) {
-    if (i >= 2 && i < 2 + nx && j >= 2 && j < 2 + nz) continue
-    if (i === AIR && j >= 4 && j < 12) continue
-    if (j === SP.j || j === SP.j + 1) { if (i === SP.i && j === SP.j) cell(i, j, 'speed', SP.n, 2); if (i === MEET && j === SP.j) cell(i, j, 'meet', 1, 2); if (i >= SP.i && i <= MEET) continue }
-    cell(i, j, i < 2 && j < 2 ? 'estate' : (i === 10 || i === 11) && (j === 14 || j === 15) ? 'trailers' : i === AIR && j === 0 ? 'farm' : i === 7 && j === 14 ? 'towyard' : 'homes')
-  }
-  for (let j = 5; j < 12; j++) c.closed.add(`${AIR},${j},h`)
-  for (let i = SP.i + 1; i < SP.i + SP.n; i++) for (const j of [SP.j, SP.j + 1]) c.closed.add(`${i},${j},v`)
-  for (let i = SP.i; i <= MEET; i++) c.closed.add(`${i},${SP.j + 1},h`)
-  c.aj = [c.rz[4].c + c.rz[4].w / 2, c.rz[12].c - c.rz[12].w / 2]; c.airX = c.rx[AIR].c + c.rx[AIR].w / 2
-  c.cuts.push({ x0: c.airX + 4, x1: c.rx[AIR + 1].c - w / 2 - 4, z0: c.aj[0] + 4, z1: c.aj[1] - 4 }); for (const b of c.blocks) if (b.type === 'speed' || b.type === 'meet') c.cuts.push({ x0: b.x0 + 4, x1: b.x1 - 4, z0: b.z0 + 4, z1: b.z1 - 4 })
-  for (let i = SP.i + 1; i < SP.i + SP.n; i++) c.dead.set(`${i},${SP.j + 1}`, [i, SP.j])
-  c.desert = { x0: c.rx[8].c, z0: c.Z0 }
+  const w = c.cfg.roadW, nx = c.cfg.nx, mid = (c.Z0 + c.Z1) / 2, half = Math.min(860, c.Z1 - c.Z0) / 2; c.aj = [mid - half, mid + half]; c.airX = c.X1; c.off = 1
+  const f = c.rz[0]; c.rz.unshift({ c: f.c - f.w / 2 - 118 - w / 2, w, main: false }); const l = c.rx[nx]; c.rx.push({ c: l.c + l.w / 2 + 150 + w / 2, w, main: false }); for (const b of c.blocks) b.j++
+  c.X1 = c.rx[nx + 1].c + w / 2; c.Z0 = c.rz[0].c - w / 2
+  let i = 0; for (const [type, n] of NORTH) { const a = c.rx[i], b = c.rx[i + n], d = c.rz[0], e = c.rz[1]; c.blocks.push({ x0: a.c + a.w / 2, x1: b.c - b.w / 2, z0: d.c + d.w / 2, z1: e.c - e.w / 2, i, j: 0, type }); for (let k = 1; k < n; k++) c.closed.add(`${i + k},0,v`); i += n }
+  for (let j = 1; j < c.rz.length; j++) { c.closed.add(`${nx + 1},${j},v`); if (j > 1) { c.closed.add(`${nx},${j},h`); c.dead.set(`${nx + 1},${j}`, [nx, j]) } }
+  c.waste = { x: c.airX, z: c.rz[1].c + w / 2 }; c.cuts.push({ x0: c.airX + 4, x1: c.X1 - 4, z0: c.waste.z + 4, z1: c.Z1 - 4 }); for (const b of c.blocks) if (b.type === 'estate') c.cuts.push({ x0: b.x0 + 4, x1: b.x1 - 4, z0: b.z0 + 4, z1: b.z1 - 4 })
+  c.desert = { x0: c.rx[5].c, z0: c.Z0, x: c.rx[nx].c }
 }
 
 const WALL: RGB[] = [[0.86, 0.76, 0.6], [0.8, 0.62, 0.48], [0.9, 0.86, 0.78], [0.66, 0.74, 0.72], [0.82, 0.7, 0.66], [0.72, 0.72, 0.6], [0.78, 0.8, 0.86]], ROOF: RGB[] = [[0.42, 0.2, 0.14], [0.3, 0.22, 0.2], [0.36, 0.3, 0.26], [0.24, 0.26, 0.3], [0.46, 0.28, 0.18]], DOOR: RGB[] = [[0.35, 0.06, 0.05], [0.06, 0.2, 0.3], [0.2, 0.12, 0.06], [0.08, 0.26, 0.14], [0.6, 0.42, 0.06]]
@@ -61,19 +49,19 @@ function cactus(c: City, x: number, z: number, y: number, k: number) { const p =
 const place = (c: City, id: string, name: string, kind: string, f: { x: number; z: number; nx: number; nz: number; y?: number }, col: string, v = 0, halo = true) => { const q: Place = { id, name, kind, x: f.x, z: f.z, nx: f.nx, nz: f.nz, y: f.y ?? 0.15, col, halo, v }; c.places.push(q); return q }
 const sign = (c: City, x: number, y: number, z: number, w: number, nx: number, nz: number, text: string, col: string, sub = '', k = 1.8) => c.geo('sign2').sign(x, y, z, w, w / 4, nx, nz, c.atlas2.neon(text, col, sub), [k, k, k])
 
-/** Which houses can be walked into, as the nearest finished house to each of these grid blocks. */
-const OPEN = [[2, 0], [0, 3], [1, 8], [5, 1], [9, 1], [11, 4], [10, 9], [13, 6], [3, 15], [8, 18]]
+/** Which houses can be walked into, by their order along the two blocks. */
+const OPEN = [0, 2, 3, 5, 6, 8, 10, 11, 14, 16]
 const OWNERS = ['The Hendersons', 'Coach Rick', 'A Quiet Dentist', 'The Bridge Club', 'Grandma Ruth', 'Two Pilots and a Parrot', 'The Night Nurse', 'Kyle, Mostly', 'An Off-Duty Elvis', 'The Man Who Watches']
 export function fillOuter(c: City) {
-  const r = mulberry(9091), pl = () => c.geo('plain'), slab = (b: Block, y = 0.15, k: RGB = W) => c.geo('pave').box(b.x0, b.x1, -0.3, y, b.z0, b.z1, k, true, 8); let ei = 0, tn = 0, tv = 0
+  const r = mulberry(9091), pl = () => c.geo('plain'), slab = (b: Block, y = 0.15, k: RGB = W) => c.geo('pave').box(b.x0, b.x1, -0.3, y, b.z0, b.z1, k, true, 8); let ei = 0, tn = 0, tv = 0, hn = 0
   for (const b of c.blocks.slice(c.core)) {
     c.chunk = `@${b.i >> 1}_${b.j >> 1}`; const w = b.x1 - b.x0, d = b.z1 - b.z0, inner = (k: RGB, m = 4) => c.geo('dirt').flat(b.x0 + m, b.x1 - m, b.z0 + m, b.z1 - m, 0.17, k, [0, 0, w / 12, d / 12])
     if (b.type === 'homes') {
       slab(b); inner(r() < 0.45 ? [0.62, 0.78, 0.46] : [1, 0.93, 0.85]); const n = Math.max(4, Math.round(w / 21)), lw = (w - 6) / n, F: Front[] = []
       for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const f = house(c, b, b.x0 + 3 + (i + 0.5) * lw, s, lw, r); F.push(f); c.outFronts.push(f) }
       const mz = (b.z0 + b.z1) / 2; pl().box(b.x0 + 4, b.x1 - 4, 0.15, 1.7, mz - 0.06, mz + 0.06, [0.5, 0.4, 0.3]); c.solid(b.x0 + 4, b.x1 - 4, mz - 0.1, mz + 0.1, 0, 1.7, false); for (let i = 1; i < n; i++) { const x = b.x0 + 3 + i * lw; pl().box(x - 0.05, x + 0.05, 0.15, 1.5, b.z0 + 22, b.z1 - 22, [0.5, 0.4, 0.3]); c.solid(x - 0.1, x + 0.1, b.z0 + 22, b.z1 - 22, 0, 1.5, false) }
-      const k = OPEN.findIndex(q => q[0] === b.i && q[1] === b.j); if (k >= 0) { const f = F[1 + (k % 2) * n]; place(c, 'house' + k, OWNERS[k], 'house', f, '#ffc98a', k) }
-      if (b.i === 4 && b.j === 0) c.spots.pool = { ...F[n + 2], h: 0 }; if (b.i === 1 && b.j === 4) c.spots.estate = { ...F[1], h: 0 }
+      for (const f of F) { const k = OPEN.indexOf(hn++); if (k >= 0) place(c, 'house' + k, OWNERS[k], 'house', f, '#ffc98a', k) }
+      if (!c.spots.pool) c.spots.pool = { ...F[n], h: 0 }; else c.spots.estate = { ...F[n * 2 - 1], h: 0 }
     } else if (b.type === 'estate') { slab(b); inner([0.5, 0.74, 0.36], 2); estate(c, b, ei++, r) }
     else if (b.type === 'trailers') {
       slab(b); inner([0.95, 0.85, 0.72], 2); const cols = Math.floor((w - 14) / 13); c.geo('road').flat(b.x0 + 4, b.x1 - 4, (b.z0 + b.z1) / 2 - 4, (b.z0 + b.z1) / 2 + 4, 0.18, [0.8, 0.74, 0.68], [0, 0, 8, 1])
@@ -83,13 +71,11 @@ export function fillOuter(c: City) {
         P.box(cx + 2, cx + 2.08, 0.6, 2.6, cz - 0.5, cz + 0.5, DOOR[tn % 5]); P.box(cx + 2, cx + 3.2, 0.15, 0.5, cz - 0.7, cz + 0.7, [0.45, 0.33, 0.22]); for (const q of [-3.8, -2.2, 2.4, 4.4]) c.geo('neon').box(cx + 2, cx + 2.05, 1.5, 2.4, cz + q - 0.5, cz + q + 0.5, r() < 0.5 ? [0.9, 0.6, 0.3] : [0.06, 0.08, 0.1])
         if (r() < 0.6) { P.box(cx + 2, cx + 4.6, 2.75, 2.82, cz + 1, cz + 5, tn % 2 ? [0.7, 0.2, 0.16] : [0.2, 0.42, 0.5]); for (const q of [1.1, 4.9]) P.box(cx + 4.5, cx + 4.6, 0.15, 2.8, cz + q - 0.05, cz + q + 0.05, [0.7, 0.7, 0.7]) } if (r() < 0.6) for (let q = 0; q < 2; q++) { const fx = cx + 4.4 + r(), fz = cz - 3 + q * 1.3; P.add(new THREE.SphereGeometry(0.2, 8, 6), mat(fx, 0.85, fz, r() * 6, 0.8, 0.8, 1.4), [1, 0.3, 0.5]); P.box(fx - 0.02, fx + 0.02, 0.15, 0.7, fz - 0.02, fz + 0.02, [0.3, 0.3, 0.3]); P.add(new THREE.TorusGeometry(0.16, 0.035, 5, 10, 4), mat(fx, 1.1, fz + 0.24, 1.57), [1, 0.35, 0.55]) }
         if (r() < 0.5) P.add(new THREE.CapsuleGeometry(0.4, 1, 4, 10), mat(cx, 0.9, cz - L - 1, 0, 1, 1, 1, 0, 1.57), [0.85, 0.85, 0.82])
-        const f: Front = { x: cx + 4, z: cz, nx: 1, nz: 0, y: 0.15 }; c.outFronts.push(f); if (tn % 6 === 1 && tv < 10) { place(c, 'trailer' + tv, tv === 0 ? 'Your trailer' : ['', "Tammy's Trailer", 'Trailer 9', 'The Psychic Is In', 'Three Brothers, One Bed', 'A Very Clean Trailer', 'Cousin Dwight', 'The Snake Guy', 'Karaoke Every Night', 'Retired Stuntman'][tv], 'trailer', f, tv === 0 ? '#7fd6ff' : '#ffb06a', tv); if (tv === 1) c.spots.tammy = { x: f.x + 2.2, z: f.z, h: Math.PI / 2 }; tv++ } tn++
+        const f: Front = { x: cx + 4, z: cz, nx: 1, nz: 0, y: 0.15 }; c.outFronts.push(f); if (tn % 2 === 1 && tv < 10) { place(c, 'trailer' + tv, tv === 0 ? 'Your trailer' : ['', "Tammy's Trailer", 'Trailer 9', 'The Psychic Is In', 'Three Brothers, One Bed', 'A Very Clean Trailer', 'Cousin Dwight', 'The Snake Guy', 'Karaoke Every Night', 'Retired Stuntman'][tv], 'trailer', f, tv === 0 ? '#7fd6ff' : '#ffb06a', tv); if (tv === 1) c.spots.tammy = { x: f.x + 2.2, z: f.z, h: Math.PI / 2 }; tv++ } tn++
       }
-      if (b.i === 10 && b.j === 14) { const sx = b.x0 + 5, sz = b.z0 + 3; for (const q of [-5, 5]) { pl().box(sx + 6 + q - 0.2, sx + 6 + q + 0.2, 0, 5, sz - 0.2, sz + 0.2, [0.4, 0.3, 0.2]); c.hash.post({ x: sx + 6 + q, z: sz, r: 0.35 }) } sign(c, sx + 6, 4.4, sz - 0.3, 11, 0, -1, 'LOWERED EXPECTATIONS', '#ff9ac0', 'TRAILER PARK · NO REFUNDS'); sign(c, sx + 6, 4.4, sz + 0.3, 11, 0, 1, 'LOWERED EXPECTATIONS', '#ff9ac0', 'TRAILER PARK · NO REFUNDS') }
+      { const sx = b.x0 + 5, sz = b.z0 + 3; for (const q of [-5, 5]) { pl().box(sx + 6 + q - 0.2, sx + 6 + q + 0.2, 0, 5, sz - 0.2, sz + 0.2, [0.4, 0.3, 0.2]); c.hash.post({ x: sx + 6 + q, z: sz, r: 0.35 }) } sign(c, sx + 6, 4.4, sz - 0.3, 11, 0, -1, 'LOWERED EXPECTATIONS', '#ff9ac0', 'TRAILER PARK · NO REFUNDS'); sign(c, sx + 6, 4.4, sz + 0.3, 11, 0, 1, 'LOWERED EXPECTATIONS', '#ff9ac0', 'TRAILER PARK · NO REFUNDS') }
     } else if (b.type === 'farm') { slab(b); inner([0.72, 0.8, 0.42], 2); farm(c, b) }
     else if (b.type === 'towyard') { slab(b); towyard(c, b, r) }
-    else if (b.type === 'speed') speedway(c, b)
-    else if (b.type === 'meet') meet(c, b)
   }
 }
 /** A gated estate. 0 Walt, 1 Valentine, 2 and 3 belong to people who would rather not say. */
@@ -138,7 +124,7 @@ function towyard(c: City, b: Block, r: () => number) {
 export function loop(pts: number[][], n: number) { const k = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], 0, q[1])), true, 'centripetal'); return k.getSpacedPoints(n).slice(0, n).map(v => ({ x: v.x, z: v.z })) }
 function ribbon(c: City, kind: string, P: P2[], o0: number, o1: number, y: number, k: RGB | ((i: number) => RGB), skip = (_: number) => false) { const g = c.geo(kind), n = P.length, at = (i: number, o: number) => { const a = P[(i + n - 1) % n], q = P[(i + 1) % n], p = P[i % n], l = Math.hypot(q.x - a.x, q.z - a.z) || 1; return [p.x - (q.z - a.z) / l * o, y, p.z + (q.x - a.x) / l * o] }; for (let i = 0; i < n; i++) if (!skip(i)) { const a = at(i, o0), b = at(i, o1), d = at(i + 1, o1), e = at(i + 1, o0), up = (b[0] - a[0]) * (e[2] - a[2]) - (b[2] - a[2]) * (e[0] - a[0]) < 0; const K = typeof k === 'function' ? k(i) : k; if (up) g.quad(a, b, d, e, 0, 1, 0, [0, 0, 1, 1], K); else g.quad(a, e, d, b, 0, 1, 0, [0, 0, 1, 1], K) } }
 /** Sin City Motor Speedway: a drag strip, an oval, a road course and a drift pit on six blocks. */
-function speedway(c: City, b: Block) {
+export function speedway(c: City, b: Block) {
   const p = c.geo('plain'), N = c.geo('neon'), L = b.x1 - b.x0, H = b.z1 - b.z0, X = (u: number) => b.x0 + u, Z = (v: number) => b.z0 + v, grey: RGB = [0.62, 0.62, 0.66], white: RGB = [0.95, 0.95, 0.92], red: RGB = [0.75, 0.05, 0.05]
   c.geo('turf').flat(b.x0, b.x1, b.z0, b.z1, 0.02, [0.42, 0.66, 0.3], [0, 0, L / 14, H / 14]); const fence = (x0: number, x1: number, z0: number, z1: number, h = 1, k: RGB = grey) => { p.box(x0, x1, 0, h, z0, z1, k); c.solid(x0, x1, z0, z1, 0, h, false) }
   // drag strip along the north side
@@ -162,14 +148,14 @@ function speedway(c: City, b: Block) {
   for (const [u, v] of [[60, 44], [L - 60, 44], [60, H - 14], [L - 60, H - 14], [L / 2, H / 2 + 24]]) { p.box(X(u) - 0.3, X(u) + 0.3, 0, 17, Z(v) - 0.3, Z(v) + 0.3, [0.3, 0.3, 0.33]); N.box(X(u) - 2.2, X(u) + 2.2, 16, 18, Z(v) - 0.2, Z(v) + 0.2, [3, 3, 2.8]); c.hash.post({ x: X(u), z: Z(v), r: 0.5 }); c.lamps.push(new THREE.Vector3(X(u), 9, Z(v))); c.glows.push({ x: X(u), z: Z(v), c: '#dfe8ff', s: 60 }) }
   c.track = { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, oval: O, road: R, pit, drag: { x0: X(34), x1: X(L - 42), z: [dz - 5, dz + 5] }, gate: { x: b.x1 + 8, z: cz }, office: { x: ox, z: cz - iz - 0.8 }, cx, cz, st, rb }
 }
-function meet(c: City, b: Block) {
+export function meet(c: City, b: Block) {
   c.geo('lane').flat(b.x0, b.x1, b.z0, b.z1, 0.02, [0.7, 0.7, 0.75], [0, 0, 9, 24]); const m = c.geo('mark'), S: { x: number; z: number; h: number }[] = [], cx = (b.x0 + b.x1) / 2; for (let z = b.z0 + 12; z < b.z1 - 10; z += 4.2) for (const [x, h] of [[b.x0 + 9, Math.PI / 2], [cx - 7, -Math.PI / 2], [cx + 7, Math.PI / 2], [b.x1 - 9, -Math.PI / 2]]) { if (Math.abs(z - (b.z0 + b.z1) / 2) < 15) continue; m.flat(x - 3, x + 3, z - 2.15, z - 2.03, 0.05, [0.85, 0.85, 0.8]); S.push({ x, z, h }) }
   const cz = (b.z0 + b.z1) / 2; c.meetS = S; c.meetC = { x: cx, z: cz }; c.lots.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }); for (const z of [b.z0 + 40, b.z1 - 40]) { c.geo('plain').box(cx - 0.3, cx + 0.3, 0, 12, z - 0.3, z + 0.3, [0.3, 0.3, 0.33]); c.geo('neon').box(cx - 1.6, cx + 1.6, 11.6, 12, z - 0.5, z + 0.5, [3, 2.7, 2]); c.hash.post({ x: cx, z, r: 0.5 }); c.lamps.push(new THREE.Vector3(cx, 8, z)); c.glows.push({ x: cx, z, c: '#ffe2b0', s: 54 }) }
 }
 
 /** Dirt roads, the graveyard, the mine and other places people go to be forgotten. */
 export function outside(c: City) {
-  c.chunk = '@desert'; const p = c.geo('plain'), y = -0.35, r = mulberry(515), X = c.rx[11].c, Z0 = c.Z0, dirt = (x0: number, x1: number, z0: number, z1: number) => c.geo('dirt').flat(x0, x1, z0, z1, y + 0.03, [0.66, 0.6, 0.55], [0, 0, (x1 - x0) / 12, (z1 - z0) / 12]), stone: RGB = [0.52, 0.51, 0.5]
+  c.chunk = '@desert'; const p = c.geo('plain'), y = -0.35, r = mulberry(515), X = c.desert!.x, Z0 = c.Z0, dirt = (x0: number, x1: number, z0: number, z1: number) => c.geo('dirt').flat(x0, x1, z0, z1, y + 0.03, [0.66, 0.6, 0.55], [0, 0, (x1 - x0) / 12, (z1 - z0) / 12]), stone: RGB = [0.52, 0.51, 0.5]
   dirt(X - 4, X + 4, Z0 - 470, Z0 + 8); dirt(X - 150, X + 4, Z0 - 334, Z0 - 326); dirt(X, X + 210, Z0 - 224, Z0 - 216)
   // graveyard, west of the dirt road
   const G = { x0: X - 104, x1: X - 14, z0: Z0 - 182, z1: Z0 - 84 }, wall = (x0: number, x1: number, z0: number, z1: number) => { p.box(x0, x1, y, y + 0.9, z0, z1, stone); c.solid(x0, x1, z0, z1, -1, 1.6, true); const L = x1 - x0 > z1 - z0, n = (L ? x1 - x0 : z1 - z0) / 1.6; for (let i = 0; i < n; i++) { const a = L ? x0 + i * 1.6 : (x0 + x1) / 2, e = L ? (z0 + z1) / 2 : z0 + i * 1.6; p.box(a - 0.04, a + 0.04, y + 0.9, y + 2, e - 0.04, e + 0.04, [0.04, 0.04, 0.05]) } }, gz = (G.z0 + G.z1) / 2
@@ -200,7 +186,7 @@ export function frontage(c: City, F: Front[]) {
       place(c, 'steak', "Brussel's SteakHouse", 'steak', out(a), '#ff5a3d'); place(c, 'funeral', 'Mortadella & Sons', 'funeral', out(b), '#cfd6e6') } }
   // spread the drive-thrus as far apart as the city allows
   const got: Front[] = []; for (const [i, k] of FAST.entries()) { let b: Front | null = null, bd = -1; for (const f of free) { const d = Math.min(...[...got, ...c.places].map(q => D(q, f)), 260 + r() * 40, ...c.casinos.map(q => D(q, f) + 40)); if (d > bd) { bd = d; b = f } } if (!b) break; take(b); got.push(b); sign(c, b.x + b.nx * 0.2, 6.2, b.z + b.nz * 0.2, Math.min((b.w || 10) * 0.94, 18), b.nx, b.nz, k.name, k.color, k.sub, 2); c.geo('chase').sign(b.x + b.nx * 1.75, 3.35, b.z + b.nz * 1.75, b.w || 10, 0.4, b.nx, b.nz, [0, 0, (b.w || 10) / 3, 1], [2, 1.8, 1.4]); c.glows.push({ x: b.x + b.nx * 4, z: b.z + b.nz * 4, c: k.color, s: 19 }); k.top(c, mat(b.x, (b.h || 7) + 0.2, b.z - b.nz * 4.5, b.nz > 0 ? 0 : Math.PI)); place(c, 'ff' + i, k.name, 'fast', out(b), k.color, i) }
-  { const mx = c.rx[c.off + c.cfg.mainI].c, mz = (c.rz[c.off].c + c.rz[c.off + c.cfg.nz].c) / 2; let b: Front | null = null, bd = 1e9; for (const f of free) { const d = Math.hypot(f.x - mx, f.z - mz) + (c.places.some(q => D(q, f) < 30) ? 200 : 0) + ((f.w || 10) < 9 ? 60 : 0); if (d < bd) { bd = d; b = f } } if (b) { take(b); const p = c.geo('plain'), N = c.geo('neon'), w = Math.min((b.w || 10) * 0.94, 18), u = Math.abs(b.nz), v = Math.abs(b.nx); sign(c, b.x + b.nx * 0.2, 6.2, b.z + b.nz * 0.2, w, b.nx, b.nz, 'POLICE', '#5a9dff', 'SIN CITY P.D. · WE KNOW WHERE YOU ATE', 2); for (const s of [-1, 1]) { const x = b.x + b.nx * 0.5 + u * s * 1.9, z = b.z + b.nz * 0.5 + v * s * 1.9; p.box(x - 0.07, x + 0.07, 2.2, 2.5, z - 0.07, z + 0.07, [0.2, 0.2, 0.24]); N.add(new THREE.SphereGeometry(0.28, 12, 8), mat(x, 2.75, z), rgb('#3f8cff', 2.6)); const y = (b.h || 7) + 0.6; N.box(b.x - b.nx * 0.6 + u * s * 1.1 - 0.7, b.x - b.nx * 0.6 + u * s * 1.1 + 0.7, y, y + 0.5, b.z - b.nz * 0.6 + v * s * 1.1 - 0.7, b.z - b.nz * 0.6 + v * s * 1.1 + 0.7, rgb(s > 0 ? '#ff2d2d' : '#2d6bff', 2.4)) } c.glows.push({ x: b.x + b.nx * 4, z: b.z + b.nz * 4, c: '#4a90ff', s: 20 }); place(c, 'police', 'Sin City Police', 'police', out(b), '#4a90ff') } }
+  { const mx = c.rx[c.cfg.mainI].c, mz = (c.rz[c.off].c + c.rz[c.off + c.cfg.nz].c) / 2; let b: Front | null = null, bd = 1e9; for (const f of free) { const d = Math.hypot(f.x - mx, f.z - mz) + (c.places.some(q => D(q, f) < 30) ? 200 : 0) + ((f.w || 10) < 9 ? 60 : 0); if (d < bd) { bd = d; b = f } } if (b) { take(b); const p = c.geo('plain'), N = c.geo('neon'), w = Math.min((b.w || 10) * 0.94, 18), u = Math.abs(b.nz), v = Math.abs(b.nx); sign(c, b.x + b.nx * 0.2, 6.2, b.z + b.nz * 0.2, w, b.nx, b.nz, 'POLICE', '#5a9dff', 'SIN CITY P.D. · WE KNOW WHERE YOU ATE', 2); for (const s of [-1, 1]) { const x = b.x + b.nx * 0.5 + u * s * 1.9, z = b.z + b.nz * 0.5 + v * s * 1.9; p.box(x - 0.07, x + 0.07, 2.2, 2.5, z - 0.07, z + 0.07, [0.2, 0.2, 0.24]); N.add(new THREE.SphereGeometry(0.28, 12, 8), mat(x, 2.75, z), rgb('#3f8cff', 2.6)); const y = (b.h || 7) + 0.6; N.box(b.x - b.nx * 0.6 + u * s * 1.1 - 0.7, b.x - b.nx * 0.6 + u * s * 1.1 + 0.7, y, y + 0.5, b.z - b.nz * 0.6 + v * s * 1.1 - 0.7, b.z - b.nz * 0.6 + v * s * 1.1 + 0.7, rgb(s > 0 ? '#ff2d2d' : '#2d6bff', 2.4)) } c.glows.push({ x: b.x + b.nx * 4, z: b.z + b.nz * 4, c: '#4a90ff', s: 20 }); place(c, 'police', 'Sin City Police', 'police', out(b), '#4a90ff') } }
 }
 /** Glowing rings on the ground outside every door that opens. One crypt does not get one. */
 export function halos(c: City) {

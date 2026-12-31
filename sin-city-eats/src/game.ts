@@ -123,7 +123,7 @@ export class Game {
     hold('bGas', 'gas', () => { if (!this.car) this.punch() }); hold('bBrake', 'brake'); hold('bA', 'a', () => { if (!this.car) this.crime.rob() }); on(this.el.bUse, 'click', () => this.use()); on(this.el.bPhone, 'click', () => this.phone.open()); on(this.el.bHorn, 'click', () => this.car ? this.horn() : this.crime.shoot()); on(this.el.yes, 'click', () => this.accept()); on(this.el.no, 'click', () => this.skip()); on(this.el.mini, 'click', () => this.toggleMap()); this.map2 = new BigMap(this); on(root(this), 'contextmenu', (e: Event) => e.preventDefault())
   }
   dispose() { cancelAnimationFrame(this.raf); this.raf = -1; this.off.forEach(f => f()); this.city?.dispose(); this.e.r.dispose(); this.e.r.domElement.remove(); this.snd.ctx?.close() }
-  loop = (n: number) => { this.raf = requestAnimationFrame(this.loop); const dt = Math.min(0.05, (n - this.last) / 1000), real = (n - this.last) / 1000; this.last = n; this.frame(dt, real) }
+  loop = (n: number) => { this.raf = requestAnimationFrame(this.loop); const real = Math.max(0, (n - this.last) / 1000), dt = Math.min(0.05, real); this.last = Math.max(n, this.last); this.frame(dt, real) }
   frame(dt: number, real = dt) { if (this.state === 'loading' || !this.city) return; if (this.state !== 'pause') { if (this.panel?.k !== 'phone' && this.panel?.k !== 'end') this.tick(dt); this.draw(dt) } this.e.render(real) }
 
   // ---------- input helpers ----------
@@ -201,7 +201,7 @@ export class Game {
 
   // ---------- spawning ----------
   populate(boot = false) {
-    const c = this.city, p = this.pos, m = this.map, o9 = c.off, rural = o9 > 0 && (p.x < c.rx[o9].c || p.x > c.rx[o9 + c.cfg.nx].c || p.z < c.rz[o9].c || p.z > c.rz[o9 + c.cfg.nz].c), k = (this.e.hi ? 1 : 0.62) * (rural ? 0.42 : 1), cars = this.vs.filter(v => !v.keep), far = boot ? 25 : 95
+    const c = this.city, p = this.pos, m = this.map, o9 = c.off, rural = o9 > 0 && (p.x > c.rx[c.cfg.nx].c || p.z < c.rz[o9].c), k = (this.e.hi ? 1 : 0.62) * (rural ? 0.42 : 1), cars = this.vs.filter(v => !v.keep), far = boot ? 25 : 95
     if (cars.length < m.traffic * k) {
       const ni = near(c.rx, p.x), nj = near(c.rz, p.z), i = ni[Math.floor(Math.random() * ni.length)], j = nj[Math.floor(Math.random() * nj.length)], vert = Math.random() < 0.55, i2 = vert ? i : i + 1, j2 = vert ? j + 1 : j
       if (i2 < c.rx.length && j2 < c.rz.length && !c.shut(i, j, i2, j2)) {
@@ -351,7 +351,7 @@ export class Game {
   // ---------- presentation ----------
   draw(dt: number) {
     const e = this.e, cam = e.cam, v = this.car, c = this.city; let fx = this.px, fy = this.py, fz = this.pz
-    if (this.state === 'menu') { this.cy += dt * 0.04; const o0 = c.off, mr = c.rx[o0 + c.cfg.mainI].c, z = Math.sin(this.cy) * (c.rz[o0 + c.cfg.nz].c - c.rz[o0].c) * 0.3 + (c.rz[o0 + c.cfg.nz].c + c.rz[o0].c) / 2; fx = mr; fy = 0; fz = z + 30; cam.position.set(mr + Math.sin(this.cy * 2.1) * 9, 13 + Math.sin(this.cy * 3) * 4, z); cam.lookAt(mr + Math.sin(this.cy * 1.7) * 26, 17, z + 75) }
+    if (this.state === 'menu') { this.cy += dt * 0.04; const o0 = c.off, mr = c.rx[c.cfg.mainI].c, z = Math.sin(this.cy) * (c.rz[o0 + c.cfg.nz].c - c.rz[o0].c) * 0.3 + (c.rz[o0 + c.cfg.nz].c + c.rz[o0].c) / 2; fx = mr; fy = 0; fz = z + 30; cam.position.set(mr + Math.sin(this.cy * 2.1) * 9, 13 + Math.sin(this.cy * 3) * 4, z); cam.lookAt(mr + Math.sin(this.cy * 1.7) * 26, 17, z + 75) }
     else {
       this.look -= dt; if (v && this.look <= 0) { const back = v.f < -2 && !v.heli ? 0 : 0; this.yaw += wrap(v.h + back - this.yaw) * (1 - Math.exp(-3.4 * dt)); this.pit = damp(this.pit, v.heli ? 0.3 : 0.19, 2.2, dt) }
       const D = v ? (v.plane ? 12 + v.s.L * 0.8 : v.heli ? 15 : 4.6 + v.s.L * 0.72 + v.speed * 0.045) : 4.3, H = v ? (v.heli ? 2.6 : v.s.H * 0.86) : 1.58, cp = Math.cos(this.pit), sp = Math.sin(this.pit), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), side = v ? 0 : cam.aspect < 0.8 ? 0.12 : 0.45, ox = fx - cy * side, oz = fz + sy * side, oy = fy + H; let d = D; for (let q = 0.5; q <= D; q += 0.35) { const X = ox - sy * cp * q, Y = oy + sp * q, Z = oz - cy * cp * q; if (this.w.hash.solid(X, Y, Z) || Y < this.w.ground(X, Z) + 0.2) { d = Math.max(0.6, q - 0.45); break } } this.cd = d < this.cd ? damp(this.cd, d, 22, dt) : damp(this.cd, d, 5, dt); const s = this.shake * this.shake * 0.5

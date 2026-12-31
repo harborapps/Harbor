@@ -2,7 +2,8 @@ import * as THREE from 'three'
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 export const damp = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt))
-export const wrap = (a: number) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a }
+/** Brings an angle into -PI..PI in one step, however large it is. */
+export const wrap = (a: number) => { if (a <= Math.PI && a >= -Math.PI) return a; const t = Math.PI * 2, r = a - t * Math.round(a / t); return Number.isFinite(r) ? r : 0 }
 export const pick = <T,>(a: readonly T[], r = Math.random): T => a[Math.floor(r() * a.length)]
 export function mulberry(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
@@ -43,6 +44,15 @@ export class Geo {
     for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(N[i]) }
     for (let i = 0; i < P.length / 3; i++) { this.u.push(U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0); if (col) this.c.push(col[0], col[1], col[2]); else this.c.push(K![i * 3], K![i * 3 + 1], K![i * 3 + 2]) }
     q.dispose()
+  }
+  /** Same shape in about two thirds of the memory. The arrays are dropped here, and the copy in main memory goes once the graphics chip has it. */
+  packed() {
+    const g = new THREE.BufferGeometry(), n = this.p.length / 3, N = new Int8Array(n * 4), free = function (this: any) { this.array = null }, set = (k: string, a: THREE.BufferAttribute) => { g.setAttribute(k, a.onUpload(free)) }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, this.n[i * 3 + k])) * 127)
+    let top = 0; for (const v of this.c) if (v > top) top = v
+    set('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); set('uv', new THREE.BufferAttribute(new Float32Array(this.u), 2)); set('normal', new THREE.BufferAttribute(N, 4, true)); g.computeBoundingSphere()
+    if (top <= 1) { const C = new Uint16Array(n * 3); for (let i = 0; i < C.length; i++) C[i] = Math.round(this.c[i] * 65535); set('color', new THREE.BufferAttribute(C, 3, true)) } else set('color', new THREE.BufferAttribute(new Float32Array(this.c), 3))
+    this.p = []; this.n = []; this.u = []; this.c = []; return g
   }
   geometry() {
     const g = new THREE.BufferGeometry()

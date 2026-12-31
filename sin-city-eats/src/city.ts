@@ -39,7 +39,8 @@ export class City {
     this.layout(); this.core = this.blocks.length; if (cfg.kind === 'strip') extend(this); this.blocks.slice(0, this.core).forEach(b => this.fill(b)); this.signs(); this.kiosks(); this.airport(); if (cfg.kind === 'strip') { fillOuter(this); outside(this) } this.chunk = ''; this.roads(); this.street(); this.clutter(); this.finish(); halos(this); this.drawMini()
   }
   /** Blocks 0 to core-1 are the original city. Everything after that is the outskirts. */
-  core = 0; off = 0; dead = new Map<string, [number, number]>(); meetS: { x: number; z: number; h: number }[] = []; meetC: { x: number; z: number } | null = null; lots: { x0: number; x1: number; z0: number; z1: number }[] = []; chunk = ''; closed = new Set<string>(); places: Place[] = []; gates: Gate[] = []; outFronts: Front[] = []; track: any = null; yard: any = null; shopRow: any = null; spots: Record<string, { x: number; z: number; h: number }> = {}; desert: { x0: number; z0: number } | null = null; atlas2 = new Atlas(4, 16, 512, 128); aj: [number, number] | null = null; rideLine: [number, number][] = []
+  /** Rows added north of the original city, and the open ground around the airport. */
+  core = 0; off = 0; waste: { x: number; z: number } | null = null; dead = new Map<string, [number, number]>(); meetS: { x: number; z: number; h: number }[] = []; meetC: { x: number; z: number } | null = null; lots: { x0: number; x1: number; z0: number; z1: number }[] = []; chunk = ''; closed = new Set<string>(); places: Place[] = []; gates: Gate[] = []; outFronts: Front[] = []; track: any = null; yard: any = null; shopRow: any = null; spots: Record<string, { x: number; z: number; h: number }> = {}; desert: { x0: number; z0: number; x: number } | null = null; atlas2 = new Atlas(4, 8, 512, 128); aj: [number, number] | null = null; rideLine: [number, number][] = []
   geo(k: string) { return (this.g[k + this.chunk] ||= new Geo()) }
   solid(x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, map = true) { this.hash.box({ x0, x1, z0, z1, y0, y1 }); if (map) this.bld.push({ x0, x1, z0, z1 }) }
 
@@ -79,7 +80,7 @@ export class City {
     this.geo('pave').box(b.x0, b.x1, -0.3, 0.15, b.z0, b.z1, W, true, 8)
     const inner = (col: RGB) => this.geo('dirt').flat(x0, x1, z0, z1, 0.17, col, [0, 0, w / 12, d / 12])
     const front = (x: number, z: number, nx: number, nz: number) => { const f = { x: x + nx * 2, z: z + nz * 2, nx, nz, y: 0.15 }; this.fronts.push(f); return f }
-    if (b.i === this.off && b.j === this.off + this.cfg.nz - 1) this.morty = b
+    if (b.i === 0 && b.j === this.off + this.cfg.nz - 1) this.morty = b
     if (b.type === 'casino') return this.casino(b)
     if (b.type === 'dealer') return this.dealer(b)
     if (b.type === 'charity') return this.giving(b)
@@ -235,7 +236,7 @@ export class City {
     this.casinos.push({ x: E - 2.4, z: cz, nx: -1, nz: 0, name, col }); this.fronts.push({ x: E - 2.4, z: cz, nx: -1, nz: 0, y: 0.17 }); this.glows.push({ x: E - 5, z: cz, c: col, s: 18 }, { x: x0 - 4, z: cz, c: '#ff4a8d', s: 22 }); this.clears.push({ x: b.x0 + 2, z: cz, r: 12 })
   }
   private casino(b: Block) {
-    const { r } = this, dir = b.i - this.off < this.cfg.mainI ? 1 : -1, I = 6, D = b.x1 - b.x0 - I * 2, V = (b.z1 - b.z0) / 2 - I, cz = (b.z0 + b.z1) / 2, fx = dir > 0 ? b.x1 - I : b.x0 + I
+    const { r } = this, dir = b.i < this.cfg.mainI ? 1 : -1, I = 6, D = b.x1 - b.x0 - I * 2, V = (b.z1 - b.z0) / 2 - I, cz = (b.z0 + b.z1) / 2, fx = dir > 0 ? b.x1 - I : b.x0 + I
     const n = this.casinoN++ % (this.cfg.kind === 'strip' ? 10 : 9), name = CASINOS[n], col = n === 9 ? '#8fb4ff' : NEON[n % 6], X = (u: number) => fx - dir * u
     const bx = (kind: string, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number, c: RGB, neon = '') => this.tower(Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), cz + v0, cz + v1, y1, kind, c, y0, neon)
     const pl = this.geo('plain'), N = this.geo('neon'), ch = this.geo('chase')
@@ -329,7 +330,7 @@ export class City {
   }
   private roads() {
     const { rx, rz } = this, m = this.geo('mark'), y = 0.02, white: RGB = [0.72, 0.72, 0.7], yel: RGB = [0.85, 0.6, 0.12], pave = this.geo('pave')
-    this.geo('road').flat(this.X0, this.X1, this.Z0, this.Z1, 0, W, [0, 0, (this.X1 - this.X0) / 10, (this.Z1 - this.Z0) / 10])
+    const D = this.waste, bed = (a: number, b: number, d: number, e: number) => this.geo('road').flat(a, b, d, e, 0, W, [0, 0, (b - a) / 10, (e - d) / 10]); bed(this.X0, D ? D.x : this.X1, this.Z0, this.Z1); if (D) bed(D.x, this.X1, this.Z0, D.z)
     const seg = (vert: boolean, R: Road, a: number, b: number) => {
       const f = (o0: number, o1: number, s0: number, s1: number, c: RGB) => vert ? m.flat(R.c + o0, R.c + o1, s0, s1, y, c) : m.flat(s0, s1, R.c + o0, R.c + o1, y, c), e = R.w / 2, A = a + 5.5, B = b - 5.5
       if (R.main && vert) { const M = 1.8; pave.box(R.c - M, R.c + M, 0, 0.2, a + 7, b - 7, W, true, 8); for (let s = a + 12; s < b - 10; s += 13) this.palms.push([R.c, s, 1.1, s]) }
@@ -349,7 +350,7 @@ export class City {
   }
   private street() {
     const { rx, rz, r } = this, posts: THREE.Matrix4[] = []
-    const along = (vert: boolean, R: Road, a: number, b: number) => { const o0 = this.off, C0 = this.rx[o0].c - 9, C1 = this.rx[o0 + this.cfg.nx].c + 9, D0 = this.rz[o0].c - 9, D1 = this.rz[o0 + this.cfg.nz].c + 9, mid = (a + b) / 2, inn = (vert ? R.c > C0 && R.c < C1 : mid > C0 && mid < C1) && (vert ? mid > D0 && mid < D1 : R.c > D0 && R.c < D1), step = !inn ? 62 : R.main ? 26 : 34; let s = 1; for (let p = a + 10; p < b - 8; p += step) { for (const q of R.main ? [1, -1] : [(s = -s)]) { const o = q * (R.w / 2 + 1), x = vert ? R.c + o : p, z = vert ? p : R.c + o, ry = vert ? (q > 0 ? -Math.PI / 2 : Math.PI / 2) : (q > 0 ? Math.PI : 0); posts.push(mat(x, 0, z, ry)); this.hash.post({ x, z, r: 0.16 }); this.lamps.push(new THREE.Vector3(x + Math.sin(ry) * 2.6, 7, z + Math.cos(ry) * 2.6)) } } }
+    const along = (vert: boolean, R: Road, a: number, b: number) => { const o0 = this.off, C0 = this.rx[0].c - 9, C1 = this.rx[this.cfg.nx].c + 9, D0 = this.rz[o0].c - 9, D1 = this.rz[o0 + this.cfg.nz].c + 9, mid = (a + b) / 2, inn = (vert ? R.c > C0 && R.c < C1 : mid > C0 && mid < C1) && (vert ? mid > D0 && mid < D1 : R.c > D0 && R.c < D1), step = !inn ? 62 : R.main ? 26 : 34; let s = 1; for (let p = a + 10; p < b - 8; p += step) { for (const q of R.main ? [1, -1] : [(s = -s)]) { const o = q * (R.w / 2 + 1), x = vert ? R.c + o : p, z = vert ? p : R.c + o, ry = vert ? (q > 0 ? -Math.PI / 2 : Math.PI / 2) : (q > 0 ? Math.PI : 0); posts.push(mat(x, 0, z, ry)); this.hash.post({ x, z, r: 0.16 }); this.lamps.push(new THREE.Vector3(x + Math.sin(ry) * 2.6, 7, z + Math.cos(ry) * 2.6)) } } }
     rx.forEach((R, i) => { for (let j = 0; j < rz.length - 1; j++) if (!this.shut(i, j, i, j + 1)) along(true, R, rz[j].c + rz[j].w / 2, rz[j + 1].c - rz[j + 1].w / 2) })
     rz.forEach((R, j) => { for (let i = 0; i < rx.length - 1; i++) if (!this.shut(i, j, i + 1, j)) along(false, R, rx[i].c + rx[i].w / 2, rx[i + 1].c - rx[i + 1].w / 2) })
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, M: THREE.Matrix4[], shadow = false) => { const I = new THREE.InstancedMesh(g, m, M.length); M.forEach((q, i) => I.setMatrixAt(i, q)); I.castShadow = shadow; I.frustumCulled = false; this.group.add(I); return I }
@@ -381,10 +382,10 @@ export class City {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); G.forEach((g, k) => { const I = new THREE.InstancedMesh(g.geometry(), m, Math.max(1, N[k])); I.count = N[k]; I.castShadow = true; I.frustumCulled = false; if (k === 2) for (let i = 0; i < N[k]; i++) I.setColorAt(i, new THREE.Color(NEON[i % 6]).multiplyScalar(0.7)); this.propM.push(I); this.group.add(I) }); this.props.forEach(p => this.setProp(p))
     const t = radial('rgba(255,255,255,.8)', 'rgba(255,255,255,.25)'); this.disposables.push(t); const gm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }), Math.max(1, this.glows.length)); this.glows.forEach((g, i) => { gm.setMatrixAt(i, mat(g.x, 0.2, g.z, 0, g.s)); gm.setColorAt(i, new THREE.Color(g.c).multiplyScalar(this.dusk ? 0.12 : 0.27)) }); this.pools.push(gm.material as THREE.MeshBasicMaterial); gm.frustumCulled = false; gm.renderOrder = 3; this.group.add(gm)
   }
-  /** Is this stretch of road blocked off by the airport or the speedway? */
+  /** Is this stretch of road blocked off by the airport or an estate? */
   shut(i: number, j: number, a: number, b: number) { return this.closed.size > 0 && this.closed.has(`${Math.min(i, a)},${Math.min(j, b)},${i === a ? 'v' : 'h'}`) }
   /** Only the original city has traffic lights. The outskirts have stop signs and hope. */
-  lit4(i: number, j: number) { const o = this.off; return i >= o && j >= o && i <= o + this.cfg.nx && j <= o + this.cfg.nz }
+  lit4(i: number, j: number) { const o = this.off; return j >= o && i <= this.cfg.nx && j <= o + this.cfg.nz }
   private pk(x: number, z: number) { return Math.floor(x / 16) * 4001 + Math.floor(z / 16) }
   private setProp(p: Prop) { this.propM[p.k].setMatrixAt(p.i, mat(p.x, p.y, p.z, p.a, 1, 1, 1, p.rx)) }
   /** Sends street clutter flying. Returns kinds hit. */
@@ -421,7 +422,7 @@ export class City {
     M.neon = new THREE.MeshBasicMaterial({ vertexColors: true }); M.sign = new THREE.MeshBasicMaterial({ vertexColors: true, map: this.atlas.t }); M.ads = new THREE.MeshBasicMaterial({ vertexColors: true, map: this.ads.t }); M.chase = new THREE.MeshBasicMaterial({ vertexColors: true, map: ct }); this.anim.push(t => { ct.offset.x = Math.floor(t * 5) * 0.25 })
     this.groundMats = [M.road, M.pave, M.mark] as any
     M.sign2 = new THREE.MeshBasicMaterial({ vertexColors: true, map: this.atlas2.t }); this.disposables.push(this.atlas2.t); const far: THREE.Mesh[] = []
-    for (const q in this.g) { const n = q.split('@')[0], m = new THREE.Mesh(this.g[q].geometry(), M[n]); if (q !== n) { m.geometry.computeBoundingSphere(); far.push(m) } m.receiveShadow = !['store', 'neon', 'sign', 'sign2', 'ads', 'chase'].includes(n); m.castShadow = ['glass', 'hotel', 'conc', 'brick', 'motel', 'plain', 'black'].includes(n); this.group.add(m) }
+    for (const q in this.g) { const n = q.split('@')[0], m = new THREE.Mesh(this.g[q].packed(), M[n]); if (q !== n) far.push(m); m.receiveShadow = !['store', 'neon', 'sign', 'sign2', 'ads', 'chase'].includes(n); m.castShadow = ['glass', 'hotel', 'conc', 'brick', 'motel', 'plain', 'black'].includes(n); this.group.add(m) }
     this.g = {}; this.far = far
     // desert floor and mountains
     const d2 = dirt.clone(); d2.repeat.set(this.off ? 290 : 170, this.off ? 290 : 170); d2.needsUpdate = true; this.disposables.push(d2); const fl = new THREE.Mesh(new THREE.PlaneGeometry(this.off ? 7200 : 4200, this.off ? 7200 : 4200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: d2, roughness: 1, color: this.dusk ? 0xd8a47c : 0x9a8578 })); fl.position.y = -0.35; fl.receiveShadow = true; this.group.add(fl)
@@ -431,7 +432,7 @@ export class City {
   }
   private drawMini() {
     const s = this.miniS, P = MP, PT = this.top, c = document.createElement('canvas'); c.width = (this.X1 - this.X0 + P * 2) * s; c.height = (this.Z1 - this.Z0 + P + PT) * s; const g = c.getContext('2d')!, X = (x: number) => (x - this.X0 + P) * s, Z = (z: number) => (z - this.Z0 + PT) * s
-    g.fillStyle = '#241c22'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#5d5a6b'; g.fillRect(X(this.X0), Z(this.Z0), (this.X1 - this.X0) * s, (this.Z1 - this.Z0) * s)
+    g.fillStyle = '#241c22'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#5d5a6b'; g.fillRect(X(this.X0), Z(this.Z0), (this.X1 - this.X0) * s, (this.Z1 - this.Z0) * s); if (this.waste) { g.fillStyle = '#241c22'; g.fillRect(X(this.waste.x), Z(this.waste.z), (this.X1 - this.waste.x) * s + 1, (this.Z1 - this.waste.z) * s + 1) }
     { const a = this.air; g.fillStyle = '#4a4858'; g.fillRect(X(a.x0), Z(a.z0), (a.x1 - a.x0) * s, (a.z1 - a.z0) * s); g.fillStyle = '#8d8aa0'; g.fillRect(X(a.rx - 16), Z(a.z0), 32 * s, (a.z1 - a.z0) * s) }
     for (const b of this.blocks) { g.fillStyle = b.type === 'park' ? '#1d3a2b' : b.type === 'pad' ? '#184040' : b.type === 'estate' || b.type === 'farm' ? '#24402c' : b.type === 'speed' ? '#2c4a30' : b.type === 'homes' || b.type === 'trailers' ? '#2b2530' : '#1c1826'; g.fillRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s) }
     g.fillStyle = '#383048'; for (const b of this.bld) g.fillRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s)
@@ -443,21 +444,25 @@ export class City {
   }
   drawExtra: ((g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, s: number) => void) | null = null
   mx(x: number) { return (x - this.X0 + MP) * this.miniS } mz(z: number) { return (z - this.Z0 + this.top) * this.miniS } get top() { return this.desert ? 620 : MP }
-  ground(x: number, z: number) { const A = this.air; if (x >= A.x0 && x < A.x1 && z > A.z0 && z < A.z1) return 0; if (x < this.X0 || x > this.X1 || z < this.Z0 || z > this.Z1) return -0.35; const T = this.track; if (T && x > T.x0 && x < T.x1 && z > T.z0 && z < T.z1) return 0; for (const l of this.lots) if (x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1) return 0; for (const r of this.rx) if (Math.abs(x - r.c) < r.w / 2) return 0; for (const r of this.rz) if (Math.abs(z - r.c) < r.w / 2) return 0; return 0.15 }
+  ground(x: number, z: number) { const A = this.air; if (x >= A.x0 && x < A.x1 && z > A.z0 && z < A.z1) return 0; if (x < this.X0 || x > this.X1 || z < this.Z0 || z > this.Z1 || (this.waste && x > this.waste.x && z > this.waste.z)) return -0.35; const T = this.track; if (T && x > T.x0 && x < T.x1 && z > T.z0 && z < T.z1) return 0; for (const l of this.lots) if (x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1) return 0; for (const r of this.rx) if (Math.abs(x - r.c) < r.w / 2) return 0; for (const r of this.rz) if (Math.abs(z - r.c) < r.w / 2) return 0; return 0.15 }
   height(x: number, z: number, y: number) { let h = this.ground(x, z); for (const b of this.hash.at(x, z).b) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + 0.7 && b.y1 > h) h = b.y1; return h }
   node(i: number, j: number) { return { x: this.rx[i].c, z: this.rz[j].c } }
   private around(x: number, z: number) { const f = (R: Road[], v: number) => { let i = 0; while (i < R.length - 2 && R[i + 1].c < v) i++; return [i, i + 1] }; const a = f(this.rx, x), b = f(this.rz, z); return a.flatMap(i => b.map(j => [i, j])).map(q => { const d = this.dead.get(`${q[0]},${q[1]}`); return d ? [...d] : q }) }
   /** Road route as a polyline from a to b. */
-  route(ax: number, az: number, bx: number, bz: number) {
+  route(ax: number, az: number, bx: number, bz: number): { x: number; z: number }[] {
+    // estates are only reached through their gates
+    if (this.gates.length) { const ga = this.inside(ax, az), gb = this.inside(bx, bz); if (ga === gb && ga) return [{ x: ax, z: az }, { x: bx, z: bz }]; if (ga) return [{ x: ax, z: az }, ...this.route(ga.x, ga.z + 5, bx, bz)]; if (gb) return [...this.route(ax, az, gb.x, gb.z + 5), { x: bx, z: bz }] }
     let best = 1e9, A = [0, 0], B = [0, 0]; const As = this.around(ax, az), Bs = this.around(bx, bz)
     const on = (R: Road[], v: number) => R.findIndex(r => Math.abs(v - r.c) < r.w / 2 + 6)
-    const rA = on(this.rx, ax), zA = on(this.rz, az), rB = on(this.rx, bx), zB = on(this.rz, bz)
+    const cell = (R: Road[], v: number) => { let i = 0; while (i < R.length - 2 && R[i + 1].c < v) i++; return i }, col = (x: number, z: number) => { const i = on(this.rx, x), j = cell(this.rz, z); return i >= 0 && this.shut(i, j, i, j + 1) ? -1 : i }, row = (x: number, z: number) => { const j = on(this.rz, z), i = cell(this.rx, x); return j >= 0 && this.shut(i, j, i + 1, j) ? -1 : j }
+    const rA = col(ax, az), zA = row(ax, az), rB = col(bx, bz), zB = row(bx, bz)
     if (((rA >= 0 && rA === rB && Math.abs(az - bz) < 400) || (zA >= 0 && zA === zB)) && !this.blocked(ax, az, bx, bz)) return [{ x: ax, z: az }, { x: bx, z: bz }]
     const pen = (p: number[], ri: number, zi: number) => (ri >= 0 && p[0] !== ri && !(zi >= 0 && p[1] === zi)) || (zi >= 0 && ri < 0 && p[1] !== zi) ? 200 : 0
     for (const p of As) for (const q of Bs) { const a = this.node(p[0], p[1]), b = this.node(q[0], q[1]), d = Math.abs(ax - a.x) + Math.abs(az - a.z) + Math.abs(a.x - b.x) + Math.abs(a.z - b.z) + Math.abs(b.x - bx) + Math.abs(b.z - bz) + pen(p, rA, zA) + pen(q, rB, zB); if (d < best) { best = d; A = p; B = q } }
     if (this.closed.size) { const w = this.detour(A, B, rA >= 0); if (w) return [{ x: ax, z: az }, ...w, { x: bx, z: bz }] }
     const a = this.node(A[0], A[1]), b = this.node(B[0], B[1]), pts = [{ x: ax, z: az }, a]; if (A[0] !== B[0] && A[1] !== B[1]) pts.push(rA >= 0 ? this.node(A[0], B[1]) : this.node(B[0], A[1])); if (a !== b) pts.push(b); pts.push({ x: bx, z: bz }); return pts
   }
+  inside(x: number, z: number) { return this.gates.find(g => Math.abs(x - g.cx) < g.w + 2 && Math.abs(z - g.cz) < g.d + 2) }
   private blocked(ax: number, az: number, bx: number, bz: number) { for (const c of this.cuts) if (Math.max(Math.min(ax, bx), c.x0) < Math.min(Math.max(ax, bx), c.x1) + 0.01 && Math.max(Math.min(az, bz), c.z0) < Math.min(Math.max(az, bz), c.z1) + 0.01) return true; return false }
   cuts: { x0: number; x1: number; z0: number; z1: number }[] = []; private ways = new Map<string, { x: number; z: number }[] | null>()
   /** Way around the airport and the speedway, when the plain L-shaped route would cut through one. */
