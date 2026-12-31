@@ -2,7 +2,7 @@
 export interface Text { w: string; t: string; n: boolean }
 export interface Extra {
   /** Life in town: Walt, clues, sold homes, searched drawers and the big unlock. */
-  lf: { walt: number; bad: number; morgue: number; unlock: boolean; mad: boolean; ban: boolean; clues: string[]; sold: string[]; seen: Record<string, string>; dn: number }
+  lf: { walt: number; bad: number; morgue: number; zong?: number; unlock: boolean; mad: boolean; ban: boolean; clues: string[]; sold: string[]; seen: Record<string, string>; dn: number }
   /** Jobs that need other jobs finished before a second try, and what went wrong. */
   wait: Record<string, number>; oops: Record<string, string>
   hit: { st: 0 | 1 | 2 | 3 | 4; t: number; owed: number; jobs: string[] }
