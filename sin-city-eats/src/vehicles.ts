@@ -34,6 +34,7 @@ export const SPECS: Record<string, Spec> = {
   van: S({ id: 'van', name: 'Minivan of Shame', L: 4.95, W: 1.94, H: 1.78, belt: 1.02, nose: 0.76, hood: 1.55, roofF: 0.75, roofR: -2.05, deck: -2.35, tail: 1.05, wr: 0.34, base: 2.95, vmax: 58, acc: 15, grip: 1, mass: 1.3 }),
   tow: S({ id: 'tow', name: 'Tow Truck', L: 6.2, W: 2.12, H: 2.1, belt: 1.24, nose: 1.1, hood: 1.75, roofF: 1.3, roofR: 0.1, deck: -0.05, tail: 0.9, wr: 0.44, base: 3.8, vmax: 34, acc: 9, grip: 0.9, mass: 2.1, bed: true }),
   hearse: S({ id: 'hearse', name: 'Hearse', L: 5.9, W: 1.92, H: 1.62, belt: 0.94, nose: 0.76, hood: 1.2, roofF: 0.5, roofR: -2.5, deck: -2.75, tail: 0.96, wr: 0.34, base: 3.5, vmax: 37, acc: 8, grip: 0.85, mass: 1.6 }),
+  hondead: S({ id: 'hondead', name: 'Hondead Civil Hatchback', L: 4.08, W: 1.7, H: 1.35, belt: 0.82, nose: 0.6, hood: 0.82, roofF: 0.18, roofR: -1.42, deck: -1.86, tail: 0.9, wr: 0.31, base: 2.57, vmax: 41, acc: 11, grip: 1.22, mass: 0.9 }),
   cement: S({ id: 'cement', name: 'Cement Truck', L: 7.4, W: 2.4, H: 2.5, belt: 1.45, nose: 1.3, hood: 2.7, roofF: 2.35, roofR: 1.1, deck: 0.95, tail: 0.9, wr: 0.5, base: 4.4, vmax: 25, acc: 6, grip: 0.8, mass: 3.4, bed: true }),
   cattle: S({ id: 'cattle', name: 'Cattle Truck', L: 7.2, W: 2.2, H: 2.2, belt: 1.3, nose: 1.15, hood: 2.4, roofF: 2, roofR: 0.75, deck: 0.6, tail: 0.95, wr: 0.46, base: 4.4, vmax: 28, acc: 7, grip: 0.82, mass: 2.6, bed: true }),
   heli: S({ id: 'heli', name: 'Heli-Tours Chopper', L: 6, W: 2.4, H: 2.8, vmax: 48, acc: 14, mass: 2, kind: 'heli' }),
