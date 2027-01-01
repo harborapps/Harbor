@@ -40,6 +40,8 @@ export class City {
   }
   /** Blocks 0 to core-1 are the original city. Everything after that is the outskirts. */
   /** Rows added north of the original city, and the open ground around the airport. */
+  /** Fenced ground at the ranch. */
+  fields: Record<'cows' | 'horses' | 'pigs', { x0: number; x1: number; z0: number; z1: number }> | null = null
   core = 0; off = 0; waste: { x: number; z: number } | null = null; dead = new Map<string, [number, number]>(); meetS: { x: number; z: number; h: number }[] = []; meetC: { x: number; z: number } | null = null; lots: { x0: number; x1: number; z0: number; z1: number }[] = []; chunk = ''; closed = new Set<string>(); places: Place[] = []; gates: Gate[] = []; outFronts: Front[] = []; track: any = null; yard: any = null; shopRow: any = null; spots: Record<string, { x: number; z: number; h: number }> = {}; desert: { x0: number; z0: number; x: number } | null = null; atlas2 = new Atlas(4, 12, 512, 128); /** The yard nobody gets chased into. */ estate: { x0: number; x1: number; z0: number; z1: number } | null = null; aj: [number, number] | null = null; rideLine: [number, number][] = []
   geo(k: string) { return (this.g[k + this.chunk] ||= new Geo()) }
   solid(x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, map = true) { this.hash.box({ x0, x1, z0, z1, y0, y1 }); if (map) this.bld.push({ x0, x1, z0, z1 }) }
