@@ -31,7 +31,7 @@ export class World {
   /** Pull up outside in a stolen car and it is yours. */
   stash() {
     const g = this.g, v = g.car, S = g.save; if (!v || v.own || v.heli || v.s.id === 'tow' || v.s.id === 'beater') return false; if (g.heat) { g.toast('Not with the police watching your driveway.', 3); return false } if (g.mis.on) { return false } if (S.cars.length >= this.spaces) { g.toast('Your garage is full.', 3); return false }
-    const o: Owned = { ...v.loose, t: v.s.id, c: v.color, rim: v.rim === 0xffffff ? undefined : v.rim, n: v.s.id === 'police' ? 'Borrowed police car' : v.s.name }; S.cars = [...S.cars, o]; v.own = o; g.snd.cash(); g.toast(`The ${o.n} is in your garage now. It has always been in your garage.`, 5); g.persist(); return true
+    const o: Owned = { ...v.loose, t: v.s.id, c: v.color, rim: v.rim === 0xffffff ? undefined : v.rim, n: v.glass ? 'A+ Glass truck' : v.s.id === 'police' ? 'Borrowed police car' : v.s.name, glass: v.glass || undefined }; S.cars = [...S.cars, o]; v.own = o; g.snd.cash(); g.toast(`The ${o.n} is in your garage now. It has always been in your garage.`, 5); g.persist(); return true
   }
   // ---------- businesses ----------
   owns(id: string) { return this.g.save.biz[id] !== undefined }
