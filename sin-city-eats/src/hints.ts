@@ -71,6 +71,7 @@ export const HINTS: Record<string, string[]> = {
   "sweep": ["First, get to the camp. Then hold the corner. Then get the developer.","The runner gets tired. Stay behind him, cut the corners, and grab him when he slows down.","Keep your back to a wall and do not wander off. The clock only runs while you are standing there."],
   "son": ["First, pick up Harold. Then get him a clean suit from the funeral home. Then take him to his daughter's house. Then give him a minute.","He is practicing saying hello."],
   "baby": ["First, pick up the pizza first. She INSISTS. Then get her in the car. Then HOSPITAL.","There is a clock on this one. Bring something faster than what you think you need."],
+  "lift": ["First, clock in at the pet store. Then get on the forklift behind the store. Then carry the pallet around to the white truck. Then load it, and get in the truck. Then deliver it to the pig pen at Three Sixes. Then hand it over.","In the alley. It does 15, so enjoy the view."],
   "works": ["First, ruin the fireworks. Then tell Morty the good, sad news."],
   "love": ["First, get a dead flower from the cemetery. Then deliver it to Prudence. Then take her reply to Morty.","It is a brick. The note says “Tuesday.”."],
   "sawn": ["First, open Murray's trick boxes. Then every half of the assistant is here. Then get the money to Murray.","Bring a friend or a tiger. Hit one at a time, and keep moving."],

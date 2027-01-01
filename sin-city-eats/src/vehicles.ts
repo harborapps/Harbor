@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { dressParts, hold, pull, topSpeed, type Parts } from './parts'
-import { bike, flycar } from './bikes'
+import { bike, flycar, forklift } from './bikes'
 import { LOOKS, dress } from './cars'
 import { FLEET } from './fleet'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -50,7 +50,7 @@ function hull(profile: THREE.Shape, W: number, bevel: number, L: number, belt: n
 function model(s: Spec): Model {
   const c = cache.get(s.id); if (c) return c
   const paint = new Geo(), trim = new Geo(), glass = new Geo(), glow = new Geo(), w: RGB = [1, 1, 1], hl = s.L / 2, hw = s.W / 2, zf = s.base / 2 + 0.05, zr = -s.base / 2 + 0.05, bot = 0.24
-  if (s.kind === 'car' && s.id !== 'fly') {
+  if (s.kind === 'car' && s.id !== 'fly' && s.id !== 'lift') {
     const a = s.wr + 0.07, y0 = bot, dx = Math.sqrt(Math.max(0, a * a - (s.wr - y0) ** 2)), an = Math.asin((s.wr - y0) / a), sh = new THREE.Shape()
     sh.moveTo(-hl + 0.1, y0); sh.lineTo(zr - dx, y0); sh.absarc(zr, s.wr, a, Math.PI + an, -an, true); sh.lineTo(zf - dx, y0); sh.absarc(zf, s.wr, a, Math.PI + an, -an, true); sh.lineTo(hl - 0.12, y0)
     const sq = LOOKS[s.id]?.sq || 0, bx = (a: number, c: number) => a + (c - a) * sq; sh.quadraticCurveTo(hl + 0.03, y0 + 0.12, hl - 0.02, s.nose * bx(0.78, 0.94)); sh.quadraticCurveTo(hl - bx(0.08, 0.03), s.nose * bx(1, 1.02), hl - bx(0.38, 0.12), s.nose + bx(0.05, 0.02)); if (s.id === 'stain') sh.lineTo(s.hood, s.belt); else sh.quadraticCurveTo((hl + s.hood) / 2, s.belt * bx(0.98, 0.985) + (s.nose - s.belt) * sq * 0.35, s.hood, s.belt)
@@ -73,6 +73,7 @@ function model(s: Spec): Model {
     if (s.wing) { box(paint, s.W * 0.92, 0.04, 0.32, 0, s.tail + 0.28, -hl + 0.22, w); for (const q of [-1, 1]) box(trim, 0.04, 0.3, 0.14, q * 0.55, s.tail + 0.13, -hl + 0.26, DK) }
     if (s.id === 'taxi') { box(trim, 0.72, 0.26, 0.28, 0, s.H + 0.16, -0.4, DK); box(glow, 0.66, 0.18, 0.3, 0, s.H + 0.17, -0.4, [1.9, 1.4, 0.4]); for (const q of [-1, 1]) for (let i = 0; i < 12; i++) box(trim, 0.012, 0.07, 0.13, q * (hw - 0.002), s.belt - 0.26 + (i % 2) * 0.07, 1.1 - i * 0.2, DK) }
     if (s.id === 'police') { for (const q of [-1, 1]) box(trim, 0.012, 0.42, 1.7, q * (hw - 0.004), 0.58, -0.1, [0.85, 0.85, 0.86]); box(trim, 1.2, 0.06, 0.3, 0, s.H + 0.05, -0.35, DK); box(trim, 1, 0.3, 0.06, 0, 0.55, hl + 0.06, DK) }
+  } else if (s.id === 'lift') { forklift(s, paint, trim, glass, glow)
   } else if (s.id === 'fly') { flycar(s, paint, trim, glass, glow)
   } else if (s.id === 'hog' || s.id === 'gix') { bike(s, paint, trim, glass, glow)
   } else if (s.kind === 'moto') {
