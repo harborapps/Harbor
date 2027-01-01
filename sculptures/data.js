@@ -19,8 +19,6 @@ const STYLES = {
               fullSize: true, metal: { name: "1/8 inch steel", lb: 5.1 } },
 };
 
-const CAR_METAL = { welded: { name: "18 gauge steel", lb: 2 }, flat: { name: "18 gauge steel", lb: 2 }, slotted: { name: "14 gauge steel", lb: 3.1 } };
-
 const SCULPTURES = [
   { id: "deer", name: "Deer", group: "Animals", styles: {
       welded:   { pieces: 211, shapes: 51, pages: 19, dims: [38.8, 15.2, 48.0], sqft: 12.7 },
@@ -56,20 +54,5 @@ const SCULPTURES = [
       welded:   { pieces: 187, shapes: 19, pages: 9, dims: [27.2, 10.8, 48.0], sqft: 22.7 },
       flat:     { pieces: 60, shapes: 15, pages: 7, dims: [32.0, 0.0, 48.0], sqft: 4.8 },
       slotted:  { pieces: 20, shapes: 9, pages: 33, dims: [27.2, 10.8, 48.0], sqft: 27.8 },
-  } },
-  { id: "modern-supercar", name: "Modern Supercar", group: "Cars", styles: {
-      welded:   { pieces: 86, shapes: 26, pages: 11, dims: [18.0, 7.2, 4.7], sqft: 2.0 },
-      flat:     { pieces: 35, shapes: 23, pages: 10, dims: [18.0, 0.0, 4.9], sqft: 0.4 },
-      slotted:  { pieces: 14, shapes: 10, pages: 7, dims: [18.0, 7.2, 4.7], sqft: 2.0 },
-  } },
-  { id: "90s-supercar", name: "90s Supercar", group: "Cars", styles: {
-      welded:   { pieces: 89, shapes: 28, pages: 12, dims: [18.0, 7.0, 4.5], sqft: 1.8 },
-      flat:     { pieces: 41, shapes: 27, pages: 11, dims: [18.0, 0.0, 4.5], sqft: 0.4 },
-      slotted:  { pieces: 17, shapes: 12, pages: 8, dims: [18.0, 7.0, 4.5], sqft: 1.7 },
-  } },
-  { id: "80s-supercar", name: "80s Supercar", group: "Cars", styles: {
-      welded:   { pieces: 89, shapes: 26, pages: 11, dims: [18.0, 7.6, 4.5], sqft: 2.0 },
-      flat:     { pieces: 34, shapes: 22, pages: 10, dims: [18.0, 0.0, 4.5], sqft: 0.3 },
-      slotted:  { pieces: 14, shapes: 10, pages: 8, dims: [18.0, 7.6, 4.5], sqft: 1.8 },
   } },
 ];

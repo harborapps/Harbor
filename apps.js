@@ -93,7 +93,7 @@ const APPS = [
     web: "https://harborapps.github.io/Weather-Ball/" },
 
   { id: "sculptures", name: "Geometric Sculptures", icon: "icons/sculptures.svg", section: "fun", back: "fun.html",
-    desc: "Printable metal art templates: animals, a saguaro and cars.",
+    desc: "Printable metal art templates: animals and a saguaro.",
     web: "sculptures/" },
 
   { id: "topshelf", name: "Top Shelf", icon: "icons/top-shelf.svg", section: "games", back: "games.html",

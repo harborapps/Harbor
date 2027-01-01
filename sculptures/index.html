@@ -107,7 +107,6 @@
 const $ = s => document.querySelector(s), app = $("#app");
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const url = (dir, id, st, end) => `${dir}/${id}-${st}${end}`;
-const isCar = s => s.group === "Cars";
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /* inches to the nearest 1/16, as a tape measure reads */
@@ -161,8 +160,8 @@ function pickStyle(s) {
 /* ---------- 3. the sculpture ---------- */
 let scale = 1, current = 0;
 function detail(s, k) {
-  const v = s.styles[k], st = STYLES[k], car = isCar(s), id = s.id, [L, W, H] = v.dims;
-  const base = car ? L : H, min = car ? 6 : 24, max = car ? 36 : 96, metal = (car && CAR_METAL[k]) || st.metal;
+  const v = s.styles[k], st = STYLES[k], id = s.id, [L, W, H] = v.dims;
+  const base = H, min = 24, max = 96, metal = st.metal;
   head(s.name, st.name + ". " + st.tag + ".", "#/" + id, s.name + " styles");
 
   const tabs = el("nav", { className: "tabs", ariaLabel: "Styles" });
@@ -183,12 +182,11 @@ function detail(s, k) {
   const left = el("section", { className: "panel" }, seg, big, el("p", { className: "small", style: "margin:10px 0 0", textContent: st.about }));
 
   /* size */
-  const what = car ? "length" : "height";
-  const range = el("input", { type: "range", min, max, step: 1, ariaLabel: `Finished ${what} in inches` });
+  const range = el("input", { type: "range", min, max, step: 1, ariaLabel: "Finished height in inches" });
   const num = el("input", { type: "number", min, max, step: "any", inputMode: "decimal", id: "num" });
   const out = el("dl"), note = el("p", { className: "note" });
   const right = el("section", { className: "panel" }, el("h2", { textContent: "Your size" }),
-    el("label", { htmlFor: "num", className: "small", textContent: `Finished ${what}` }),
+    el("label", { htmlFor: "num", className: "small", textContent: "Finished height" }),
     el("div", { className: "size" }, range, el("span", { className: "num" }, num, "in")), out,
     el("a", { className: "btn", href: url("files", id, k, ".pdf"), download: `${s.name} - ${st.name}.pdf`, textContent: `Download PDF (${v.pages} pages)` }),
     el("a", { className: "btn alt", href: url("files", id, k, ".pdf"), target: "_blank", rel: "noopener", textContent: "Open PDF" }), note);
