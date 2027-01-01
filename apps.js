@@ -61,7 +61,7 @@ const APPS = [
     web: "https://flipside.harborapps.workers.dev/" },
 
   { id: "fun", name: "Fun & Creative", icon: "icons/fun.svg", page: "fun.html",
-    desc: "Hidden messages, lottery picks, paint by numbers and more." },
+    desc: "Hidden messages, lottery picks, paint by numbers, metal art and more." },
 
   { id: "games", name: "Games", icon: "icons/games.svg", page: "games.html",
     desc: "Vegas deliveries, rally racing, hunting and a color puzzle." },
@@ -91,6 +91,10 @@ const APPS = [
   { id: "weatherball", name: "Weather Ball", icon: "icons/weather-ball.svg", section: "fun", back: "fun.html",
     desc: "Shake your phone for a guess from 25 years of weather.",
     web: "https://harborapps.github.io/Weather-Ball/" },
+
+  { id: "sculptures", name: "Geometric Sculptures", icon: "icons/sculptures.svg", section: "fun", back: "fun.html",
+    desc: "Printable metal art templates: animals, a saguaro and cars.",
+    web: "sculptures/" },
 
   { id: "topshelf", name: "Top Shelf", icon: "icons/top-shelf.svg", section: "games", back: "games.html",
     desc: "Pour the colors apart. 120 levels and a shared leaderboard.",

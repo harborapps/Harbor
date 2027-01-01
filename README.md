@@ -27,6 +27,18 @@ Car Projects is `car.html`, which links to AutoPsy (its download page is `app.ht
 
 Tech Projects is `tech.html`. It shows every entry in `apps.js` with `section: "tech"` (TeleScan and Night Vision), so add new ones there.
 
+## Geometric Sculptures
+
+`sculptures/` holds the printable metal art templates (plain HTML, no build step). People pick an animal or object, then a style, then a size. Everything it shows is listed in `sculptures/data.js`.
+
+To add a sculpture or a new style of one, add its entry in `data.js` and put these files in place, named `<id>-<style>`:
+
+- `sculptures/files/deer-welded.pdf`: the printable PDF
+- `sculptures/img/deer-welded.webp` and `deer-welded-exploded.webp`: the two pictures
+- `sculptures/pieces/deer-welded.json`: the pieces, as `{"parts":[{"n":"1","cut":2,"use":"body","page":3,"pts":[[x,y],...]}]}` in inches at the printed size (an optional `fold` holds the two ends of a bend line)
+
+A style that isn't in `STYLES` yet needs a line there too. Set `fullSize: false` if the PDF's drawings are reduced instead of life size.
+
 ## Sub pages
 
 Knowledge (`knowledge.html`), Financial (`money.html`), Fun & Creative (`fun.html`), Games (`games.html`), Tech Projects (`tech.html`) and Car Projects (`car.html`) each show the apps in `apps.js` whose `section` matches the page. To move an app onto one of them, give it that `section`, and a matching `back` if it has a download page.
