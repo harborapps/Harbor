@@ -34,7 +34,7 @@ export function catalog(s: Spec, p: Parts): Part[] {
     { id: 'wing', name: 'Wing', lv: ['None', 'Lip spoiler', 'Track wing', 'Park bench'], say: 'Grip at high speed. The last one has been used as a table.', cost: [1500, 6000, 15000] },
     { id: 'ex', name: 'Exhaust', lv: ['Stock', 'Cat-back', 'Straight pipe'], say: 'A little faster. Much louder. Collateral says no cats were involved.', cost: [1500, 5000] },
   ]
-  return L.filter(q => !(moto && (q.id === 'wing' || q.id === 'lite')) && !(e && q.id === 'ex'))
+  return L.filter(q => !(moto && (q.id === 'wing' || q.id === 'lite')) && !(e && q.id === 'ex') && !(s.id === 'lift' && (q.id === 'nos' || q.id === 'wing')))
 }
 /** Which jobs leave Wanda owing you a part. */
 export const REWARD: Record<string, PartId> = { hookrun: 'gear', fresh: 'tire', impound: 'nos', test: 'ex', stroller: 'brake', repo: 'wing' }

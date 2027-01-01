@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { dressParts, hold, pull, topSpeed, type Parts } from './parts'
-import { bike, flycar, forklift } from './bikes'
+import { bike, carriage, flycar, forklift } from './bikes'
 import { LOOKS, dress } from './cars'
 import { FLEET } from './fleet'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { City } from './city'
+import type { City, Prop } from './city'
 import { Geo, clamp, damp, mat, rgb, type RGB } from './util'
 
 export interface Spec { id: string; name: string; L: number; W: number; H: number; belt: number; nose: number; hood: number; roofF: number; roofR: number; deck: number; tail: number; wr: number; base: number; vmax: number; acc: number; grip: number; mass: number; seat?: number; bed?: boolean; wing?: boolean; kind: 'car' | 'moto' | 'heli' | 'plane' }
@@ -105,6 +105,7 @@ const rustMat = (c: number) => { let m = rusty.get(c); if (m) return m; m = new 
 varying vec3 vO;float rh(vec3 p){return fract(sin(dot(p,vec3(17.1,71.7,43.3)))*4375.5);}
 float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>', `#include <color_fragment>
 float r0=rn(vO*3.1)*.6+rn(vO*8.)*.28+rn(vO*21.)*.16;float ru=smoothstep(.52,.64,r0+.2*(1.-smoothstep(.2,.75,vO.y)));vec3 rc=mix(vec3(.2,.06,.02),vec3(.5,.19,.05),rn(vO*30.));diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.35*rn(vO*12.)),rc,ru);`) }; rusty.set(c, m); return m }
+let forkGeo: THREE.BufferGeometry | null = null
 /** Lettering: words on a small plane, drawn once and shared. */
 const decals = new Map<string, THREE.Material>()
 export function decal(lines: [string, number, string, string][], w: number, h: number) {
@@ -132,6 +133,7 @@ export class Vehicle {
     if (type === 'wrex' || type === 'porch') this.rim = 0xffb01c; if (type === 'kessler' || type === 'jackal' || type === 'oro') this.rim = 0x444448;
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
     this.pt = add(m.paint, type === 'oro' ? goldMat : RUSTY.includes(type) ? rustMat(color) : paintMat(type === 'fly' ? 0xffffff : color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
+    if (type === 'lift') { if (!forkGeo) { const g = new Geo(); carriage(g); forkGeo = g.geometry() } this.fork = new THREE.Mesh(forkGeo, trimMat); this.fork.castShadow = true; this.body.add(this.fork) }
     for (const [t, w, h, y, f, k] of TAGS[type] || []) { const m = decal([[t, 0.5, f, k]], w, h); m.position.set(type === 'sho' ? 0.55 : 0, y, -this.s.L / 2 - (type === 'sho' ? 0.07 : 0.085)); m.rotation.y = Math.PI; this.body.add(m) }
     if (type === 'police') for (const q of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: q < 0 ? new THREE.Color(5, 0.2, 0.2) : new THREE.Color(0.25, 0.6, 6) })); b.position.set(q * 0.3, this.s.H + 0.13, -0.35); this.body.add(b); this.bars.push(b) }
     if (type === 'plane') { const p = new Geo(); for (const q of [0, 1]) p.add(new THREE.BoxGeometry(0.16, 2.1, 0.05), mat(0, 0, 0, 0, 1, 1, 1, 0, q * Math.PI / 2), [0.08, 0.07, 0.06]); this.prop = new THREE.Mesh(p.geometry(), trimMat); this.prop.position.set(0, 1.25, this.s.L * 0.565); this.body.add(this.prop) }
@@ -152,6 +154,8 @@ export class Vehicle {
   get vmax() { return this.s.kind === 'car' || this.s.kind === 'moto' ? topSpeed(this.s, this.p) * (this.sick ? 0.5 : 1) : this.s.vmax }
   /** Cars that belong to somebody you would rather not upset. */
   lock: '' | 'adam' | 'joel' = ''; glass = false
+  /** Forklifts: the moving part, how high it is, and what is on it. */
+  fork: THREE.Mesh | null = null; up = 0; full = false; load: { q?: Vehicle; p?: Prop; x: number; z: number; dh: number; h0: number; keep: boolean } | null = null
   /** Seconds of abuse an engine has soaked up, and what is left in the battery (0 to 1). */
   strain = 0; charge = 1
   lights(on: boolean) { this.glow.material = on ? glowMat : offMat }
@@ -193,7 +197,7 @@ export class Vehicle {
     for (const k of o > 2 ? [1, 0, -1] : o ? [1, -1] : [0]) { const p = { x: this.x + sy * o * k, z: this.z + cy * o * k }, ox = p.x, oz = p.z; if (city.hash.push(p, this.y, r, n)) { this.x += p.x - ox; this.z += p.z - oz; const vn = this.vx * n.nx + this.vz * n.nz; if (vn < 0) { im = Math.max(im, -vn); this.vx -= n.nx * vn * 1.22; this.vz -= n.nz * vn * 1.22; this.spin += clamp((sy * n.nz - cy * n.nx) * -k * vn * -0.09, -1.6, 1.6) } } }
     if (im > 1) this.kick = Math.max(this.kick, im); return im
   }
-  circles() { const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
+  circles() { if (this.s.id === 'lift') return [-0.5, 0.28].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 0.57, k: k * 2 - 1 })); const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
   sync(dt: number, t = 0) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h; this.body.rotation.set(this.pitch, 0, this.roll); this.wheelRot += this.f * dt / this.s.wr
     if (this.rotor) { this.rotor.rotation.y += dt * (this.mode === 'player' || this.y > 1 ? 26 : 0); this.tailRotor!.rotation.x += dt * (this.mode === 'player' ? 40 : 0) }

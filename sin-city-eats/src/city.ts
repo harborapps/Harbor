@@ -390,6 +390,11 @@ export class City {
   lit4(i: number, j: number) { const o = this.off; return j >= o && i <= this.cfg.nx && j <= o + this.cfg.nz }
   private pk(x: number, z: number) { return Math.floor(x / 16) * 4001 + Math.floor(z / 16) }
   private setProp(p: Prop) { this.propM[p.k].setMatrixAt(p.i, mat(p.x, p.y, p.z, p.a, 1, 1, 1, p.rx)) }
+  /** Moves one piece of clutter by hand, or by fork. */
+  carry(p: Prop, x: number, y: number, z: number, a: number) { p.x = x; p.y = y; p.z = z; p.a = a; p.rx = 0; this.setProp(p); this.propM[p.k].instanceMatrix.needsUpdate = true }
+  /** Sets it down where it can be knocked over again. */
+  putDown(p: Prop) { for (const [k, l] of this.pH) { const i = l.indexOf(p); if (i >= 0) { l.splice(i, 1); if (!l.length) this.pH.delete(k); break } } const k = this.pk(p.x, p.z), l = this.pH.get(k); if (l) l.push(p); else this.pH.set(k, [p]); p.hit = 0; p.vx = p.vy = p.vz = p.w = 0 }
+  pick(p: Prop) { p.hit = 1; this.live = this.live.filter(q => q !== p) }
   /** Sends street clutter flying. Returns kinds hit. */
   smash(x: number, z: number, r: number, vx: number, vz: number, out: Prop[]) { const sp = Math.hypot(vx, vz); if (sp < 2) return; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.pH.get(this.pk(x + i * 16, z + j * 16)); if (l) for (const p of l) if (!p.hit && Math.hypot(p.x - x, p.z - z) < r + 0.3) { p.hit = 1; p.vx = vx * (0.9 + Math.random() * 0.4) + (Math.random() - 0.5) * 3; p.vz = vz * (0.9 + Math.random() * 0.4) + (Math.random() - 0.5) * 3; p.vy = 2 + sp * 0.18 * Math.random(); p.w = 3 + sp * 0.5; this.live.push(p); out.push(p) } } }
   stepProps(dt: number) { if (!this.live.length) return; const d = new Set<number>(); this.live = this.live.filter(p => { p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.w * dt; if (p.y < 0.25) { p.y = 0.25; p.vy = Math.abs(p.vy) * 0.35; const k = Math.exp(-3.5 * dt); p.vx *= k; p.vz *= k; p.w *= k } this.setProp(p); d.add(p.k); if (Math.hypot(p.vx, p.vz) < 0.3 && p.vy < 0.4) { p.rx = Math.PI / 2; this.setProp(p); return false } return true }); d.forEach(k => (this.propM[k].instanceMatrix.needsUpdate = true)) }
