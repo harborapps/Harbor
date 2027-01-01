@@ -34,6 +34,6 @@ export class Jail {
     const f = v ? 74 : 58; if (Math.abs(c.fov - f) > 0.5) { c.fov = f; c.updateProjectionMatrix() }
   }
   /** Out the front door, a few hours older. */
-  free() { const g = this.g; if (this.done || g.fade > 0) return; this.done = true; g.wipe('A FEW HOURS LATER', () => { this.stop(); g.save.time = (g.save.time + 150) % 1440; const d = this.r.door; g.leave(); const x = d.x - d.nx * 1.3, z = d.z - d.nz * 1.3; if (!g.city.hash.solid(x, 1, z)) g.me.place(x, z, 0.17); g.me.h = g.yaw = Math.atan2(d.nx, d.nz); g.out = 1.5; g.sayAt({ x: d.x - d.nx * 1.6, y: 0.2, z: d.z - d.nz * 1.6 }, pick(OUT)); g.persist() }, true) }
+  free() { const g = this.g; if (this.done || g.fade > 0) return; this.done = true; g.wipe('A FEW HOURS LATER', () => { this.stop(); g.save.time += 150; if (g.save.time >= 1440) { g.save.time -= 1440; g.save.lf.day = (g.save.lf.day || 1) + 1 } const d = this.r.door; g.leave(); const x = d.x - d.nx * 1.3, z = d.z - d.nz * 1.3; if (!g.city.hash.solid(x, 1, z)) g.me.place(x, z, 0.17); g.me.h = g.yaw = Math.atan2(d.nx, d.nz); g.out = 1.5; g.sayAt({ x: d.x - d.nx * 1.6, y: 0.2, z: d.z - d.nz * 1.6 }, pick(OUT)); g.persist() }, true) }
   stop() { Object.assign(this.g.me, this.look); this.g.applyLook(); this.r.only = null; this.g.jail = null }
 }

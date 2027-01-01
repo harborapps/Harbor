@@ -5,7 +5,7 @@ import { Atlas } from './textures'
 import { Geo, Hash, mat, mulberry, rgb, shuffle, type RGB } from './util'
 
 export interface Door { x: number; z: number; nx: number; nz: number; name: string; col: string }
-export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets' | 'car' | 'dancer' | 'bar' | 'show' | 'roulette' | 'haggle' | 'charity' | 'phone' | 'end' | 'bed' | 'closet' | 'garage' | 'hit' | 'mob' | 'do' | 'talk' | 'go'; x: number; z: number; r: number; name: string; price: number; gold?: boolean; cluck?: string; i?: number; tab?: string; use?: () => void; short?: string; at?: { x: number; z: number }; talk?: any }
+export interface Spot { k: 'slot' | 'blackjack' | 'poker' | 'exit' | 'pets' | 'car' | 'dancer' | 'bar' | 'show' | 'roulette' | 'haggle' | 'charity' | 'phone' | 'end' | 'bed' | 'closet' | 'garage' | 'hit' | 'mob' | 'do' | 'talk' | 'go'; x: number; z: number; r: number; name: string; price: number; gold?: boolean; cluck?: string; i?: number; tab?: string; use?: () => void; short?: string; at?: { x: number; z: number }; talk?: any; car?: any }
 const NAMES = ['LUCKY LLAMA', 'TRIPLE REGRET', 'CASH TORNADO', 'RENT MONEY', 'WILD ALIMONY', "GRANDMA'S PURSE", 'DIAMOND-ISH', "PHARAOH'S REFUND", 'COYOTE CASH', 'BUFFET BONANZA', 'NEON COWBOY', 'KARMA KARMA', 'HOT DICE HANK', 'SEVENS AND UPS', 'MOONLIGHT MONEY', 'CACTUS JACKPOT', 'BIG FISH BARRY', 'ROYAL FLUSHED', 'DESERT DOLLARS', 'JACKPOT JANICE', 'TUMBLEWEED', 'SILVER TONGUE', 'LAST CALL', 'VOLCANO PAYDAY', 'SPACE CHEESE', 'BANANA HEIST', 'MIDNIGHT MULE', 'SWEET CHERRY']
 const HUE = ['#ff2d7a', '#29d3ff', '#ffb52d', '#b07aff', '#3dffa0', '#ff5a2d', '#ffe14a'], PRICES = [1, 2, 3, 4, 5, 6, 8, 10]
 export const RX = 5000

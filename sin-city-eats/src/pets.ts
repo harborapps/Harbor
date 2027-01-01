@@ -2,6 +2,7 @@ import { HOMES } from './extra'
 import * as THREE from 'three'
 import type { Game } from './game'
 import { clamp, damp, mat, wrap, Geo, type RGB } from './util'
+import { decal } from './vehicles'
 
 /** Shape and colour of each animal. Lengths are in tiger units, then scaled. */
 interface Kind { id: string; name: string; price: number; desc: string; size: number; leg: number; fat: number; len: number; head: number; snout: number; neck: number; tail: 'long' | 'stub' | 'curl' | 'up'; ear: 'round' | 'point' | 'flop' | 'tall'; horn?: boolean; base: RGB; belly: RGB; dark: RGB; pat: 'stripe' | 'patch' | 'none'; say: string }
@@ -16,7 +17,10 @@ export const PETS: Kind[] = [
 /** Animals that belong to somebody else. */
 export const WILD: Kind[] = [
   { id: 'collateral', name: 'Collateral', price: 0, desc: '', size: 0.33, leg: 0.95, fat: 0.8, len: 0.86, head: 1.12, snout: 0.66, neck: 1.1, tail: 'long', ear: 'point', base: [0.022, 0.02, 0.026], belly: [0.03, 0.028, 0.034], dark: [0.012, 0.012, 0.014], pat: 'none', say: 'Mrow.' },
-  { id: 'cow', name: 'Cow', price: 0, desc: '', size: 1.12, leg: 1.12, fat: 1.45, len: 0.95, head: 1.08, snout: 1.5, neck: 1.2, tail: 'long', ear: 'flop', horn: true, base: [0.9, 0.88, 0.84], belly: [0.92, 0.88, 0.84], dark: [0.08, 0.05, 0.04], pat: 'patch', say: 'Moo.' },
+  { id: 'cow', name: 'Cow', price: 0, desc: '', size: 1.12, leg: 1.12, fat: 1.45, len: 0.95, head: 1.08, snout: 1.5, neck: 1.2, tail: 'long', ear: 'flop', horn: true, base: [0.035, 0.032, 0.034], belly: [0.05, 0.045, 0.045], dark: [0.015, 0.014, 0.015], pat: 'none', say: 'Moo.' },
+  { id: 'gray', name: 'Gray Cat', price: 0, desc: '', size: 0.36, leg: 0.95, fat: 0.86, len: 0.86, head: 1.12, snout: 0.66, neck: 1.1, tail: 'long', ear: 'point', base: [0.3, 0.31, 0.34], belly: [0.42, 0.43, 0.46], dark: [0.17, 0.175, 0.19], pat: 'none', say: 'Mrrp.' },
+  { id: 'doe', name: 'Deer', price: 0, desc: '', size: 0.84, leg: 1.42, fat: 0.82, len: 0.8, head: 0.74, snout: 1.35, neck: 2.3, tail: 'stub', ear: 'flop', base: [0.5, 0.3, 0.15], belly: [0.84, 0.74, 0.6], dark: [0.3, 0.18, 0.1], pat: 'none', say: '...' },
+  { id: 'stag', name: 'Deer', price: 0, desc: '', size: 0.94, leg: 1.42, fat: 0.86, len: 0.8, head: 0.76, snout: 1.35, neck: 2.4, tail: 'stub', ear: 'flop', horn: true, base: [0.44, 0.26, 0.13], belly: [0.8, 0.7, 0.56], dark: [0.26, 0.16, 0.09], pat: 'none', say: '...' },
   { id: 'bull', name: 'Bull', price: 0, desc: '', size: 1.3, leg: 1.06, fat: 1.65, len: 0.98, head: 1.2, snout: 1.35, neck: 1.1, tail: 'long', ear: 'flop', horn: true, base: [0.2, 0.09, 0.05], belly: [0.26, 0.13, 0.08], dark: [0.06, 0.03, 0.02], pat: 'none', say: 'MOOOO!' },
 ]
 export const MAX_PETS = 8
@@ -40,7 +44,7 @@ function parts(k: Kind) {
   const s = k.snout, h = new Geo(), pink: RGB = k.id === 'pig' ? [0.85, 0.4, 0.4] : [0.12, 0.06, 0.06], B = (g: THREE.BufferGeometry, m: THREE.Matrix4, c: RGB) => h.add(g, m, c)
   const head = loft([[-0.17, 0.02, 0.02, 0.02], [-0.14, 0.02, 0.1, 0.1], [0, 0.03, 0.165, 0.155], [0.12, 0.0, 0.135, 0.125], [0.12 + 0.1 * s, -0.045, 0.085, 0.075], [0.12 + 0.17 * s, -0.05, 0.068, 0.058], [0.13 + 0.18 * s, -0.05, 0.01, 0.01]], (x, y, z, a) => (z > 0.13 ? k.belly : k.pat === 'stripe' && Math.abs(Math.sin(z * 34 + Math.abs(x) * 26)) > 0.86 && y > 0.02 ? k.dark : -Math.cos(a) > 0.55 ? k.belly : k.base), 24, 6)
   B(new THREE.SphereGeometry(k.id === 'pig' ? 0.06 : 0.026, 10, 8), mat(0, -0.03, 0.13 + 0.18 * s, 0, 1.1, 0.85, 0.5), pink); B(new THREE.BoxGeometry(0.07, 0.007, 0.01), mat(0, -0.085, 0.115 + 0.165 * s), [0.08, 0.03, 0.03])
-  for (const q of [-1, 1]) { B(new THREE.SphereGeometry(0.024, 10, 8), mat(q * 0.082, 0.062, 0.128), k.id === 'tiger' || k.id === 'cat' || k.id === 'collateral' ? [1.1, 0.75, 0.05] : [0.03, 0.02, 0.02]); B(new THREE.SphereGeometry(0.012, 8, 6), mat(q * 0.086, 0.064, 0.147), [0.005, 0.005, 0.005]); const E = k.ear
+  for (const q of [-1, 1]) { B(new THREE.SphereGeometry(0.024, 10, 8), mat(q * 0.082, 0.062, 0.128), k.id === 'tiger' || k.id === 'cat' || k.id === 'collateral' || k.id === 'gray' ? [1.1, 0.75, 0.05] : [0.03, 0.02, 0.02]); B(new THREE.SphereGeometry(0.012, 8, 6), mat(q * 0.086, 0.064, 0.147), [0.005, 0.005, 0.005]); const E = k.ear
     if (E === 'round') { B(new THREE.SphereGeometry(0.062, 12, 8), mat(q * 0.118, 0.165, -0.03, 0, 1, 1, 0.45), k.dark); B(new THREE.SphereGeometry(0.036, 10, 8), mat(q * 0.118, 0.165, -0.008, 0, 1, 1, 0.45), k.belly) } if (E === 'point') B(new THREE.ConeGeometry(0.056, 0.13, 8), mat(q * 0.1, 0.19, -0.02, 0, 1, 1, 0.5, 0, -q * 0.22), k.dark); if (E === 'flop') B(new THREE.SphereGeometry(0.07, 10, 8), mat(q * 0.165, 0.045, -0.03, 0, 0.35, 1.45, 0.8, 0, q * 0.25), k.dark); if (E === 'tall') B(new THREE.ConeGeometry(0.045, 0.24, 8), mat(q * 0.08, 0.25, -0.05, 0, 1, 1, 0.55, 0, q * -0.08), k.dark)
     if (k.horn) for (let i = 0; i < 5; i++) B(new THREE.CylinderGeometry(0.03 - i * 0.005, 0.034 - i * 0.005, 0.075, 7), mat(q * (0.07 + i * 0.012), 0.19 + i * 0.05, -0.05 - i * i * 0.013, 0, 1, 1, 1, -0.25 - i * 0.2), [0.4, 0.33, 0.24]) }
   const H = 0.64 * k.leg, lt = 0.075 * (0.6 + f * 0.4), leg = loft([[0, 0, 0.12 * f, 0.145 * f], [H * 0.3, 0.0, lt * 1.15, lt * 1.3], [H * 0.62, 0.01, lt * 0.78, lt * 0.8], [H * 0.9, 0, lt * 0.78, lt * 0.8], [H * 0.95, -0.02, lt * 1.05, lt * 1.3], [H, -0.02, 0.01, 0.01]], (x, y, z) => (k.pat === 'stripe' && Math.sin(z * 34) > 0.6 && z < H * 0.8 ? k.dark : z > H * 0.84 ? (k.id === 'tiger' || k.id === 'cat' ? k.belly : k.dark) : k.base), 16, 5); leg.rotateX(Math.PI / 2)
@@ -53,7 +57,7 @@ export class Pet {
   constructor(id: string, shadow: boolean) {
     const k = (this.k = [...PETS, ...WILD].find(p => p.id === id) || PETS[0]), g = parts(k), m = (q: THREE.BufferGeometry) => { const o = new THREE.Mesh(q, M); o.castShadow = shadow; return o }, H = 0.64 * k.leg, L = k.len; this.bd.position.y = H + 0.1; this.bd.add(m(g.body))
     const nh = Math.max(0.24, 0.16 * k.neck + 0.1), tilt = k.neck > 2 ? -1.25 : k.neck > 1.3 ? -0.85 : -0.42, nk = m(g.neck); nk.position.set(0, 0.09, 0.56 * L); nk.rotation.x = tilt; this.bd.add(nk); this.hd.position.set(0, 0.09 + Math.sin(-tilt) * nh * 0.95, 0.56 * L + Math.cos(tilt) * nh * 0.95 + 0.05); this.hd.scale.setScalar(k.head * 1.12); this.hd.add(m(g.head), m(g.bits)); this.bd.add(this.hd); this.tl = m(g.tail); this.tl.position.set(0, 0.07, -0.76 * L); this.bd.add(this.tl)
-    for (const [x, z] of [[1, 0.5], [-1, 0.5], [1, -0.56], [-1, -0.56]]) { const l = m(g.leg); l.position.set(x * 0.125 * k.fat, H + 0.02, z * L); this.legs.push(l); this.root.add(l) } this.root.add(this.bd); this.root.scale.setScalar(k.size)
+    for (const [x, z] of [[1, 0.5], [-1, 0.5], [1, -0.56], [-1, -0.56]]) { const l = m(g.leg); l.position.set(x * 0.125 * k.fat, H + 0.02, z * L); this.legs.push(l); this.root.add(l) } if (id === 'cow') for (const q of [-1, 1]) { const b = decal([['666', 0.5, '900 420px Georgia, serif', '#d8c8b0']], 0.34, 0.15); b.position.set(q * 0.338, 0.03, -0.42); b.rotation.y = q * Math.PI / 2; this.bd.add(b) } this.root.add(this.bd); this.root.scale.setScalar(k.size)
   }
   sync(dt: number) { const w = Math.min(1, this.sp / 1.2), run = clamp((this.sp - 3) / 4, 0, 1), am = w * (0.42 + run * 0.4); this.ph += dt * (this.sp < 0.1 ? 0 : (3.4 + this.sp * 1.35) / Math.sqrt(this.k.size)); const p = this.ph; [0, Math.PI, Math.PI * (1 - run * 0.8), Math.PI * run].forEach((o, i) => (this.legs[i].rotation.x = Math.sin(p + o) * am)); this.bd.position.y = 0.64 * this.k.leg + 0.1 + Math.abs(Math.sin(p)) * 0.03 * w; this.bd.rotation.x = Math.sin(p) * 0.05 * run; this.roar = Math.max(0, this.roar - dt); this.hd.rotation.x = this.roar > 0 ? -0.35 + Math.sin(this.roar * 40) * 0.05 : Math.sin(p * 0.5) * 0.05; this.tl.rotation.y = Math.sin(p * 0.6 + performance.now() / 700) * 0.3; this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h }
 }
@@ -67,7 +71,7 @@ export class Pets {
   release(id: string) { const g = this.g, i = g.save.pets.lastIndexOf(id); if (i < 0) return; g.save.pets = g.save.pets.filter((_, j) => j !== i); this.sync(); g.persist() }
   growl() { const g = this.g, p = this.list.find(q => q.k.id === 'tiger'); if (!p) return; p.roar = 1; g.snd.tone(115, 0.9, 'sawtooth', 0.32, 0, 58); g.snd.hiss(0.8, 520, 0.5); if (!g.car && !g.room) g.sayAt(p, p.k.say) }
   tick(dt: number) {
-    const g = this.g, m = g.me, show = !g.car && !g.room; this.group.visible = show; if (!show) { this.list.forEach(p => (p.placed = false)); return } this.t += dt
+    const g = this.g, m = g.me, E = g.city.estate, show = !g.car && !g.room && !(E && m.x > E.x0 && m.x < E.x1 && m.z > E.z0 && m.z < E.z1); this.group.visible = show; if (!show) { this.list.forEach(p => (p.placed = false)); return } this.t += dt
     this.list.forEach((p, i) => {
       const side = i % 2 ? 1 : -1, row = 1.5 + Math.floor(i / 2) * 1.35, a = m.h, rx = -Math.cos(a), rz = Math.sin(a), off = (i % 2 ? 1 : -1) * (0.95 + 0.12 * Math.floor(i / 2)), tx = m.x - Math.sin(a) * row + rx * off, tz = m.z - Math.cos(a) * row + rz * off
       if (!p.placed || Math.hypot(p.x - m.x, p.z - m.z) > 34 || Math.abs(p.y - m.y) > 5) { p.placed = true; p.x = tx; p.z = tz; if (g.city.hash.solid(tx, m.y + 0.6, tz)) { p.x = m.x; p.z = m.z } p.y = g.city.height(p.x, p.z, m.y + 0.3); p.h = a }

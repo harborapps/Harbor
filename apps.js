@@ -109,7 +109,7 @@ const APPS = [
     web: "dirt-exotic-racing/" },
 
   { id: "sincityeats", name: "Sin City Eats", icon: "icons/sin-city-eats.svg", section: "games", back: "games.html",
-    desc: "Deliver food, pull heists and pay off the mob in neon Vegas. Ages 17+.",
+    desc: "Deliver food, pull heists and pay off the mob in neon Vegas. Adults only.", tag: "18+",
     web: "sin-city-eats/" },
 
   { id: "lastdrop", name: "Last Drop", icon: "icons/last-drop.svg",

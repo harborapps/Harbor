@@ -86,6 +86,7 @@ for (const a of [...items.filter(x => x.href), ...items.filter(x => !x.href)]) {
   const p = document.createElement("p"); p.textContent = a.desc;
   card.append(img, h, p);
   if (!a.href) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "Coming soon"; card.append(t); }
+  else if (a.tag) { const t = document.createElement("span"); t.className = "tag"; t.textContent = a.tag; card.append(t); }
   li.append(card);
   list.append(li);
 }
