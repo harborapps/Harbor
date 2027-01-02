@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { dressParts, hold, pull, topSpeed, type Parts } from './parts'
-import { bike, bucket, carriage, flycar, forklift, skid, skidArm, skidArms, SKID, trackLine } from './bikes'
+import { bike, bucket, carriage, drum, mulchHead, flycar, forklift, skid, skidArm, skidArms, SKID, trackLine } from './bikes'
 import { LOOKS, dress } from './cars'
 import { FLEET } from './fleet'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -107,6 +107,10 @@ varying vec3 vO;float rh(vec3 p){return fract(sin(dot(p,vec3(17.1,71.7,43.3)))*4
 float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>', `#include <color_fragment>
 float r0=rn(vO*3.1)*.6+rn(vO*8.)*.28+rn(vO*21.)*.16;float ru=smoothstep(.52,.64,r0+.2*(1.-smoothstep(.2,.75,vO.y)));vec3 rc=mix(vec3(.2,.06,.02),vec3(.5,.19,.05),rn(vO*30.));diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.35*rn(vO*12.)),rc,ru);`) }; rusty.set(c, m); return m }
 let forkGeo: THREE.BufferGeometry | null = null
+/** What the skid steer can wear on the front. */
+export type Tool = 'bucket' | 'mulcher'
+let gearGeo: [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry] | null = null
+export function gear(k: Tool) { if (!gearGeo) gearGeo = [bucket, mulchHead, drum].map((f, i) => { const g = new Geo(); (f as (g: Geo, c: [number, number, number]) => void)(g, i ? [0.5, 0.03, 0.025] : [0.06, 0.06, 0.065]); return g.geometry() }) as [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry]; const m = new THREE.Mesh(gearGeo![k === 'bucket' ? 0 : 1], trimMat); m.castShadow = true; if (k === 'mulcher') { const d = new THREE.Mesh(gearGeo![2], trimMat); d.position.set(0, -0.04, 0.42); d.castShadow = true; m.add(d) } return m }
 /** Lettering: words on a small plane, drawn once and shared. */
 const decals = new Map<string, THREE.Material>()
 export function decal(lines: [string, number, string, string][], w: number, h: number) {
@@ -157,7 +161,7 @@ export class Vehicle {
   /** Cars that belong to somebody you would rather not upset. */
   lock: '' | 'adam' | 'joel' = ''; glass = false
   /** Forklifts: the moving part, how high it is, and what is on it. */
-  fork: THREE.Object3D | null = null; private scoop: THREE.Object3D | null = null; private belts: THREE.Texture[] = []; private roll2 = [0, 0]; private hh = 0
+  fork: THREE.Object3D | null = null; private scoop: THREE.Object3D | null = null; private head: THREE.Object3D | null = null; drum: THREE.Mesh | null = null; tool: Tool | null = 'bucket'; private belts: THREE.Texture[] = []; private roll2 = [0, 0]; private hh = 0
   /** Forklifts and the skid steer: anything with a RAISE button. */
   get loader() { return this.s.id === 'lift' || this.s.id === 'skid' } up = 0; full = false; load: { q?: Vehicle; p?: Prop; x: number; z: number; dh: number; h0: number; keep: boolean } | null = null
   /** Seconds of abuse an engine has soaked up, and what is left in the battery (0 to 1). */
@@ -203,15 +207,18 @@ export class Vehicle {
   }
   /** Arms, bucket and two belts that really turn. */
   private arms() {
-    const A = new Geo(), K = new Geo(); skidArms(A, [1, 1, 1]); bucket(K, [0.06, 0.06, 0.065]); const a = new THREE.Mesh(A.geometry(), this.pt.material), k = new THREE.Mesh(K.geometry(), trimMat); a.position.set(0, SKID.py, SKID.pz); a.castShadow = k.castShadow = true; k.position.set(0, SKID.h0 - SKID.py, Math.sqrt(SKID.r ** 2 - (SKID.h0 - SKID.py) ** 2)); a.add(k); this.body.add(a); this.fork = a; this.scoop = k
+    const A = new Geo(); skidArms(A, [1, 1, 1]); const a = new THREE.Mesh(A.geometry(), this.pt.material), k = gear('bucket'); a.position.set(0, SKID.py, SKID.pz); a.castShadow = k.castShadow = true; k.position.set(0, SKID.h0 - SKID.py, Math.sqrt(SKID.r ** 2 - (SKID.h0 - SKID.py) ** 2)); a.add(k); this.body.add(a); this.fork = a; this.scoop = k
+    const h = gear('mulcher'); h.visible = false; h.position.copy(k.position); a.add(h); this.head = h; this.drum = h.children[0] as THREE.Mesh
     for (const q of [-1, 1]) { const m = decal([['ARC', 0.5, '900 230px Arial Black, Arial', '#111111']], 0.62, 0.17); m.position.set(q * 0.826, -0.1, 0.8); m.rotation.set(0, q * Math.PI / 2, 0); a.add(m); const n = decal([['ML100', 0.5, 'italic 900 300px Arial', '#111111']], 0.38, 0.13); n.position.set(q * 0.846, 1.3, -1.03); n.rotation.y = q * Math.PI / 2; this.body.add(n) } const r = decal([['ARC ML100', 0.5, '900 170px Arial Black, Arial', '#111111']], 0.78, 0.12); r.position.set(0, 1.51, -1.507); r.rotation.y = Math.PI; this.body.add(r)
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#3a3a3e'; g.fillRect(0, 8, 28, 22); g.fillRect(36, 40, 28, 22); g.fillStyle = '#0c0c0d'; g.fillRect(0, 30, 28, 4); g.fillRect(36, 62, 28, 2)
     const L = trackLine(), n = L.length; for (const q of [-1, 1]) { const P: number[] = [], U: number[] = [], I: number[] = []; let d = 0; for (let i = 0; i <= n; i++) { const [z, y] = L[i % n]; if (i) d += Math.hypot(z - L[i - 1][0], y - L[i - 1][1]); for (const e of [0, 1]) { P.push(q * 0.77 + (e - 0.5) * 0.46, y, z); U.push(e, d / 0.2) } if (i < n) { const o = i * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; this.belts.push(t); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = true; this.body.add(m) }
   }
+  /** Couples an attachment, or none. */
+  wear(t: Tool | null) { this.tool = t; this.scoop!.visible = t === 'bucket'; this.head!.visible = t === 'mulcher'; if (this.own) (this.own as { tool?: string }).tool = t || 'none' }
   /** How far forward the bucket has moved as the arms swing. */
   reach(up = this.up) { return this.s.id === 'skid' ? (Math.cos(skidArm(up)) - Math.cos(skidArm(0))) * SKID.r : 0 }
   /** Puts the forks or the arms where the height says. */
-  pose() { if (!this.fork) return; if (this.s.id === 'skid') { const a = skidArm(0) - skidArm(this.up); this.fork.rotation.x = a; this.scoop!.rotation.x = -a } else this.fork.position.y = this.up }
+  pose() { if (!this.fork) return; if (this.s.id === 'skid') { const a = skidArm(0) - skidArm(this.up); this.fork.rotation.x = a; this.scoop!.rotation.x = this.head!.rotation.x = -a } else this.fork.position.y = this.up }
   circles() { if (this.s.id === 'skid') return [-0.66, 0.2].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 1, k: k * 2 - 1 })); if (this.s.id === 'lift') return [-0.5, 0.28].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 0.57, k: k * 2 - 1 })); const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
   sync(dt: number, t = 0) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h; this.body.rotation.set(this.pitch, 0, this.roll); this.wheelRot += this.f * dt / this.s.wr

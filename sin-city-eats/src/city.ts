@@ -370,7 +370,7 @@ export class City {
     // palms
     const tg = new Geo(); for (let i = 0; i < 5; i++) tg.add(new THREE.CylinderGeometry(0.17 - i * 0.012, 0.2 - i * 0.012, 1.85, 7), mat(Math.sin(i * 0.5) * 0.12, 0.9 + i * 1.8, 0), i % 2 ? [0.3, 0.22, 0.15] : [0.25, 0.18, 0.12])
     const lg = new Geo(); for (let i = 0; i < 13; i++) { const a = i * 2.4, up = 0.5 + (i % 4) * 0.28, L = 2.7 + (i % 3) * 0.4; let px = 0, py = 0; for (let s = 0; s < 5; s++) { const t = (s + 1) / 5, nx = t * L, ny = up * t * 1.6 - t * t * 2.3, w0 = 0.42 * Math.sin((s / 5) * 2.6 + 0.35), w1 = 0.42 * Math.sin(t * 2.6 + 0.35) * (t === 1 ? 0.2 : 1), P = (d: number, y: number, w: number) => [Math.cos(a) * d - Math.sin(a) * w, 9.1 + y, Math.sin(a) * d + Math.cos(a) * w], q = 0.75 + r() * 0.4; for (const sd of [-1, 1]) lg.quad(P(px, py, 0), P(nx, ny, 0), P(nx, ny - w1 * 0.6, sd * w1), P(px, py - w0 * 0.6, sd * w0), 0, 1, 0, [0, 0, 1, 1], [0.13 * q, 0.27 * q, 0.09 * q]); px = nx; py = ny } }
-    const PM = this.palms.map(([x, z, s, a]) => { this.hash.post({ x, z, r: 0.22 * s }); return mat(x, 0, z, a, s, s * (0.85 + (Math.abs(x * 7 + z) % 1) * 0.3)) }); inst(tg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), PM, true); inst(lg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), PM, true)
+    const PM = this.palms.map(([x, z, s, a]) => { const q = { x, z, r: 0.22 * s }; this.hash.post(q); this.trees.push({ x, z, s, a, cut: 0, post: q }); return mat(x, 0, z, a, s, s * (0.85 + (Math.abs(x * 7 + z) % 1) * 0.3)) }); this.treeM.push(inst(tg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), PM, true)); this.treeM.push(inst(lg.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), PM, true))
   }
   glows: { x: number; z: number; c: string; s: number }[] = []; props: Prop[] = []; propM: THREE.InstancedMesh[] = []; private pH = new Map<number, Prop[]>(); private live: Prop[] = []
   private clutter() {
@@ -390,6 +390,9 @@ export class City {
   lit4(i: number, j: number) { const o = this.off; return j >= o && i <= this.cfg.nx && j <= o + this.cfg.nz }
   private pk(x: number, z: number) { return Math.floor(x / 16) * 4001 + Math.floor(z / 16) }
   private setProp(p: Prop) { this.propM[p.k].setMatrixAt(p.i, mat(p.x, p.y, p.z, p.a, 1, 1, 1, p.rx)) }
+  trees: { x: number; z: number; s: number; a: number; cut: number; post: { x: number; z: number; r: number } }[] = []; private treeM: THREE.InstancedMesh[] = []
+  /** Feeds a palm into the drum, top last. Returns true when there is nothing left of it. */
+  grind(i: number, dt: number) { const t = this.trees[i]; t.cut = Math.min(1, t.cut + dt); const k = t.cut >= 1 ? 0 : t.s, M = mat(t.x + (Math.random() - 0.5) * 0.08, -t.cut * 9.5 * t.s, t.z + (Math.random() - 0.5) * 0.08, t.a, k, k * (0.85 + (Math.abs(t.x * 7 + t.z) % 1) * 0.3)); for (const m of this.treeM) { m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true } if (t.cut >= 1) { t.post.x = 1e7; return true } return false }
   /** Moves one piece of clutter by hand, or by fork. */
   carry(p: Prop, x: number, y: number, z: number, a: number) { p.x = x; p.y = y; p.z = z; p.a = a; p.rx = 0; this.setProp(p); this.propM[p.k].instanceMatrix.needsUpdate = true }
   /** Sets it down where it can be knocked over again. */

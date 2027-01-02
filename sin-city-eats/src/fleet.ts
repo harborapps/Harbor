@@ -7,7 +7,7 @@ import { mat, type RGB } from './util'
 export const FLEET: Record<string, { s: Partial<Spec> & { id: string; name: string }; l: Look | null }> = {}
 /** Top speed in metres a second, pull, grip and weight. */
 const PERF: Record<string, Partial<Spec>> = {
-  skid: { vmax: 5.15, acc: 5, grip: 1.5, mass: 5, seat: 0.9 },
+  skid: { vmax: 4.475, acc: 5, grip: 1.5, mass: 5, seat: 0.9 },
   lift: { vmax: 6.72, acc: 4.5, grip: 1.3, mass: 3.6, seat: 0.66 },
   fly: { vmax: 50.07, acc: 16, grip: 1.45, mass: 0.5, seat: 0.55 },
   beater: { vmax: 24, acc: 5.5, grip: 0.85, mass: 0.8 },

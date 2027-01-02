@@ -97,3 +97,13 @@ export function skidArms(g: Geo, c: RGB) {
 export function bucket(g: Geo, c: RGB) {
   const wd = 1.02, P: [number, number][] = [[0.06, 0.34], [0.02, 0.06], [0.14, -0.22], [0.36, -0.27], [0.84, -0.27]]; for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], dz = b[0] - a[0], dy = b[1] - a[1]; g.add(new THREE.BoxGeometry(wd * 2, 0.045, Math.hypot(dz, dy) + 0.03), mat(0, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2, 0, 1, 1, 1, -Math.atan2(dy, dz)), c) } const sh = new THREE.Shape(); sh.moveTo(-0.06, 0.34); for (const [z, y] of P.slice(1)) sh.lineTo(-z, y); sh.lineTo(-0.06, 0.34); for (const q of [-1, 1]) g.add(new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: false }).rotateY(Math.PI / 2), mat(q * wd - 0.0175, 0, 0), c); g.add(new THREE.BoxGeometry(wd * 2 + 0.02, 0.03, 0.1), mat(0, -0.275, 0.88), CH); for (let i = 0; i < 8; i++) g.add(new THREE.BoxGeometry(0.06, 0.04, 0.13), mat(-0.91 + i * 0.26, -0.27, 0.96), SV)
 }
+
+/** Forestry mulcher: a steel hood with a push bar on top. */
+export function mulchHead(g: Geo, c: RGB) {
+  const bk: RGB = [0.06, 0.06, 0.065], b = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, k: RGB) => g.box(x0, x1, y0, y1, z0, z1, k); b(-1, 1, -0.2, 0.42, 0.04, 0.12, c); g.add(new THREE.BoxGeometry(2, 0.05, 0.56), mat(0, 0.36, 0.36, 0, 1, 1, 1, 0.28), c); for (const q of [-1, 1]) { b(q * 1.0 - 0.04, q * 1.0 + 0.04, -0.26, 0.4, 0.06, 0.66, c); b(q * 1.0 - 0.06, q * 1.0 + 0.06, -0.29, -0.24, 0.06, 0.72, bk); g.add(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 16).rotateZ(Math.PI / 2), mat(q * 1.02, -0.04, 0.42), SV) } b(-0.35, 0.35, 0.3, 0.52, 0.02, 0.26, bk); g.add(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 14).rotateZ(Math.PI / 2), mat(0.55, 0.46, 0.2), SV)
+  for (const q of [-0.8, -0.27, 0.27, 0.8]) { g.add(new THREE.BoxGeometry(0.07, 0.07, 0.62), mat(q, 0.62, 0.52, 0, 1, 1, 1, -0.5), bk) } g.add(new THREE.CylinderGeometry(0.05, 0.05, 1.86, 12).rotateZ(Math.PI / 2), mat(0, 0.78, 0.78), bk); for (let i = 0; i < 13; i++) g.add(new THREE.BoxGeometry(0.1, 0.16, 0.015), mat(-0.9 + i * 0.15, -0.14, 0.1), [0.02, 0.02, 0.02])
+}
+/** The drum, and about sixty reasons to keep your hands in the cab. */
+export function drum(g: Geo) {
+  g.add(new THREE.CylinderGeometry(0.17, 0.17, 1.9, 22).rotateZ(Math.PI / 2), mat(0, 0, 0), [0.13, 0.13, 0.14]); for (let i = 0; i < 60; i++) { const a = i * 2.4, x = -0.91 + (i % 30) * 0.063; g.add(new THREE.BoxGeometry(0.05, 0.1, 0.06), mat(x, Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0, 1, 1, 1, a), i % 2 ? SV : [0.62, 0.6, 0.55]) }
+}

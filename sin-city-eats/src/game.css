@@ -99,7 +99,7 @@
   .sce-order { padding: 9px 11px; } .sce-foodn { font-size: 17px; } .sce-order[data-st='deliver'] .sce-note { display: none; }
 }
   @media (pointer: coarse) { .sce-b.up { right: 104px; bottom: 184px; border-color: hsl(var(--sce-gold)) !important; font-size: 14px !important; } .sce-b.dn { right: 104px; bottom: 106px; border-color: hsl(var(--sce-gold)) !important; font-size: 14px !important; } } @media (pointer: coarse) { .sce-b.nos { right: 106px; bottom: 186px; width: 60px; height: 60px; border-color: hsl(210 100% 65%) !important; } }
-@media (pointer: coarse) and (orientation: landscape) { .sce-b.nos { right: 186px; bottom: 156px; } .sce-b.hn { right: 186px; bottom: 92px; } .sce-pop { top: 36%; } .sce-mini { width: 92px; top: 14px; right: 146px; } .sce-hp { top: 100px; width: 92px; } .sce-prompt { bottom: 90px; } .sce-order { width: 250px; } .sce-order:not([data-st='offer']) .sce-note { display: none; } .sce-toast { top: 24%; max-width: 42vw; } }
+@media (pointer: coarse) and (orientation: landscape) { .sce .sce-tl { bottom: 34px; } .sce-b.nos { right: 186px; bottom: 156px; } .sce-b.hn { right: 186px; bottom: 92px; } .sce-pop { top: 36%; } .sce-mini { width: 92px; top: 14px; right: 146px; } .sce-hp { top: 100px; width: 92px; } .sce-prompt { bottom: 90px; } .sce-order { width: 250px; } .sce-order:not([data-st='offer']) .sce-note { display: none; } .sce-toast { top: 24%; max-width: 42vw; } }
 .sce-gam { position: absolute; inset: 0; display: grid; place-items: safe center; padding: 14px; overflow-y: auto; touch-action: pan-y; background: hsl(var(--sce-ink) / .55); }
 .sce-felt { width: min(520px, 100%); padding: 16px 20px 18px; border-radius: 12px; background: hsl(150 62% 13%); border: 5px solid hsl(18 50% 20%); text-align: center; } .sce-felt[data-k='slot'] { background: hsl(var(--sce-panel)); border-color: hsl(var(--sce-gold)); }
 .sce-gname { font: 400 20px 'Bungee', Impact, sans-serif; } .sce-gcash { font: 400 20px 'Bungee', Impact, sans-serif; color: hsl(var(--sce-teal)); }
@@ -156,3 +156,6 @@
 
 .sce-stat { display: grid; grid-template-columns: 92px 1fr auto; gap: 5px 10px; align-items: center; margin-top: 8px; font-size: 15px; } .sce-stat i { display: block; height: 9px; border-radius: 5px; background: hsl(var(--sce-cream) / .16); overflow: hidden; } .sce-stat i u { display: block; height: 100%; background: hsl(var(--sce-gold)); }
 .sce-pip { letter-spacing: 3px; color: hsl(var(--sce-gold)); font-size: 15px; }
+
+.sce .sce-tl { position: absolute; left: 50%; bottom: 292px; transform: translateX(-50%); pointer-events: auto; touch-action: none; min-height: 52px; padding: 0 20px; border-radius: 10px; white-space: nowrap; background: hsl(var(--sce-gold)); color: hsl(var(--sce-ink)); font-size: 19px; font-weight: 700; }
+@media (pointer: fine) { .sce .sce-tl { bottom: 130px; } } @media (pointer: coarse) and (orientation: landscape) { .sce .sce-tl { bottom: 34px; } }
