@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { dressParts, hold, pull, topSpeed, type Parts } from './parts'
-import { bike, carriage, flycar, forklift } from './bikes'
+import { bike, bucket, carriage, flycar, forklift, skid, skidArm, skidArms, SKID, trackLine } from './bikes'
 import { LOOKS, dress } from './cars'
 import { FLEET } from './fleet'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -50,7 +50,7 @@ function hull(profile: THREE.Shape, W: number, bevel: number, L: number, belt: n
 function model(s: Spec): Model {
   const c = cache.get(s.id); if (c) return c
   const paint = new Geo(), trim = new Geo(), glass = new Geo(), glow = new Geo(), w: RGB = [1, 1, 1], hl = s.L / 2, hw = s.W / 2, zf = s.base / 2 + 0.05, zr = -s.base / 2 + 0.05, bot = 0.24
-  if (s.kind === 'car' && s.id !== 'fly' && s.id !== 'lift') {
+  if (s.kind === 'car' && s.id !== 'fly' && s.id !== 'lift' && s.id !== 'skid') {
     const a = s.wr + 0.07, y0 = bot, dx = Math.sqrt(Math.max(0, a * a - (s.wr - y0) ** 2)), an = Math.asin((s.wr - y0) / a), sh = new THREE.Shape()
     sh.moveTo(-hl + 0.1, y0); sh.lineTo(zr - dx, y0); sh.absarc(zr, s.wr, a, Math.PI + an, -an, true); sh.lineTo(zf - dx, y0); sh.absarc(zf, s.wr, a, Math.PI + an, -an, true); sh.lineTo(hl - 0.12, y0)
     const sq = LOOKS[s.id]?.sq || 0, bx = (a: number, c: number) => a + (c - a) * sq; sh.quadraticCurveTo(hl + 0.03, y0 + 0.12, hl - 0.02, s.nose * bx(0.78, 0.94)); sh.quadraticCurveTo(hl - bx(0.08, 0.03), s.nose * bx(1, 1.02), hl - bx(0.38, 0.12), s.nose + bx(0.05, 0.02)); if (s.id === 'stain') sh.lineTo(s.hood, s.belt); else sh.quadraticCurveTo((hl + s.hood) / 2, s.belt * bx(0.98, 0.985) + (s.nose - s.belt) * sq * 0.35, s.hood, s.belt)
@@ -73,6 +73,7 @@ function model(s: Spec): Model {
     if (s.wing) { box(paint, s.W * 0.92, 0.04, 0.32, 0, s.tail + 0.28, -hl + 0.22, w); for (const q of [-1, 1]) box(trim, 0.04, 0.3, 0.14, q * 0.55, s.tail + 0.13, -hl + 0.26, DK) }
     if (s.id === 'taxi') { box(trim, 0.72, 0.26, 0.28, 0, s.H + 0.16, -0.4, DK); box(glow, 0.66, 0.18, 0.3, 0, s.H + 0.17, -0.4, [1.9, 1.4, 0.4]); for (const q of [-1, 1]) for (let i = 0; i < 12; i++) box(trim, 0.012, 0.07, 0.13, q * (hw - 0.002), s.belt - 0.26 + (i % 2) * 0.07, 1.1 - i * 0.2, DK) }
     if (s.id === 'police') { for (const q of [-1, 1]) box(trim, 0.012, 0.42, 1.7, q * (hw - 0.004), 0.58, -0.1, [0.85, 0.85, 0.86]); box(trim, 1.2, 0.06, 0.3, 0, s.H + 0.05, -0.35, DK); box(trim, 1, 0.3, 0.06, 0, 0.55, hl + 0.06, DK) }
+  } else if (s.id === 'skid') { skid(s, paint, trim, glass, glow)
   } else if (s.id === 'lift') { forklift(s, paint, trim, glass, glow)
   } else if (s.id === 'fly') { flycar(s, paint, trim, glass, glow)
   } else if (s.id === 'hog' || s.id === 'gix') { bike(s, paint, trim, glass, glow)
@@ -92,7 +93,7 @@ function model(s: Spec): Model {
     for (const q of [-1, 1]) { A(trim, new THREE.CapsuleGeometry(0.055, 3, 4, 8), mat(q * 1.05, 0.08, 0.2, 0, 1, 1, 1, 1.57), DK); for (const z of [-0.6, 0.9]) A(trim, new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6), mat(q * 0.88, 0.42, z, 0, 1, 1, 1, 0, q * 0.4), DK) }
     A(glow, new THREE.SphereGeometry(0.1, 8, 6), mat(0, 0.75, 1.55), [4, 4, 3.6]); A(glow, new THREE.SphereGeometry(0.07, 8, 6), mat(0, 2.85, -4.9), [4, 0.2, 0.2])
   }
-  const m: Model = { paint: paint.geometry(), trim: trim.geometry(), glass: glass.geometry(), glow: glow.geometry(), wheels: s.kind === 'heli' || s.kind === 'plane' ? [] : s.kind === 'moto' ? [[0, s.id === 'scooter' ? 0.62 : s.base / 2], [0, s.id === 'scooter' ? -0.62 : -s.base / 2]] : [[hw - 0.13, zf], [-hw + 0.13, zf], [hw - 0.13, zr], [-hw + 0.13, zr]] }
+  const m: Model = { paint: paint.geometry(), trim: trim.geometry(), glass: glass.geometry(), glow: glow.geometry(), wheels: s.kind === 'heli' || s.kind === 'plane' || s.id === 'skid' ? [] : s.kind === 'moto' ? [[0, s.id === 'scooter' ? 0.62 : s.base / 2], [0, s.id === 'scooter' ? -0.62 : -s.base / 2]] : [[hw - 0.13, zf], [-hw + 0.13, zf], [hw - 0.13, zr], [-hw + 0.13, zr]] }
   cache.set(s.id, m); return m
 }
 const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5 }), glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.75, envMapIntensity: 1.5 }), glowMat = new THREE.MeshBasicMaterial({ vertexColors: true }), offMat = new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.3 })
@@ -128,11 +129,12 @@ export class Vehicle {
   // traffic path state
   i = 0; j = 0; dx = 0; dz = 1; turn: null | { p: number[]; t: number; len: number; dx: number; dz: number } = null; lane = 0; want = 11; reckless = false; wait = 0; driver = true; honked = 0
   stuck = 0; rev = 0; life = 0; officer = false; scared = false; own: unknown = null; ai: ((dt: number) => void) | null = null; bars: THREE.Mesh[] = []; rotor?: THREE.Mesh; tailRotor?: THREE.Mesh; glow: THREE.Mesh; prop?: THREE.Mesh; rpm = 0; mission = 0; rim = 0xffffff; towed: Vehicle | null = null; tow: Vehicle | null = null; yard = false; trunk: { who: string; cold: boolean }[] = []; private pt!: THREE.Mesh
-  recolor(c: number) { this.color = c; if (this.s.id !== 'oro' && this.s.id !== 'fly') this.pt.material = paintMat(c) }
+  recolor(c: number) { this.color = c; if (this.s.id !== 'oro' && this.s.id !== 'fly') { this.pt.material = paintMat(c); if (this.s.id === 'skid') (this.fork as THREE.Mesh).material = this.pt.material } }
   constructor(type: string, public color: number) {
     if (type === 'wrex' || type === 'porch') this.rim = 0xffb01c; if (type === 'kessler' || type === 'jackal' || type === 'oro') this.rim = 0x444448;
     this.s = SPECS[type]; const m = model(this.s), add = (g: THREE.BufferGeometry, t: THREE.Material, sh = true) => { const q = new THREE.Mesh(g, t); q.castShadow = sh; q.receiveShadow = false; this.body.add(q); return q }
     this.pt = add(m.paint, type === 'oro' ? goldMat : RUSTY.includes(type) ? rustMat(color) : paintMat(type === 'fly' ? 0xffffff : color)); add(m.trim, trimMat, false); add(m.glass, glassMat); this.glow = add(m.glow, glowMat, false); this.root.add(this.body)
+    if (type === 'skid') this.arms()
     if (type === 'lift') { if (!forkGeo) { const g = new Geo(); carriage(g); forkGeo = g.geometry() } this.fork = new THREE.Mesh(forkGeo, trimMat); this.fork.castShadow = true; this.body.add(this.fork) }
     for (const [t, w, h, y, f, k] of TAGS[type] || []) { const m = decal([[t, 0.5, f, k]], w, h); m.position.set(type === 'sho' ? 0.55 : 0, y, -this.s.L / 2 - (type === 'sho' ? 0.07 : 0.085)); m.rotation.y = Math.PI; this.body.add(m) }
     if (type === 'police') for (const q of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: q < 0 ? new THREE.Color(5, 0.2, 0.2) : new THREE.Color(0.25, 0.6, 6) })); b.position.set(q * 0.3, this.s.H + 0.13, -0.35); this.body.add(b); this.bars.push(b) }
@@ -155,7 +157,9 @@ export class Vehicle {
   /** Cars that belong to somebody you would rather not upset. */
   lock: '' | 'adam' | 'joel' = ''; glass = false
   /** Forklifts: the moving part, how high it is, and what is on it. */
-  fork: THREE.Mesh | null = null; up = 0; full = false; load: { q?: Vehicle; p?: Prop; x: number; z: number; dh: number; h0: number; keep: boolean } | null = null
+  fork: THREE.Object3D | null = null; private scoop: THREE.Object3D | null = null; private belts: THREE.Texture[] = []; private roll2 = [0, 0]; private hh = 0
+  /** Forklifts and the skid steer: anything with a RAISE button. */
+  get loader() { return this.s.id === 'lift' || this.s.id === 'skid' } up = 0; full = false; load: { q?: Vehicle; p?: Prop; x: number; z: number; dh: number; h0: number; keep: boolean } | null = null
   /** Seconds of abuse an engine has soaked up, and what is left in the battery (0 to 1). */
   strain = 0; charge = 1
   lights(on: boolean) { this.glow.material = on ? glowMat : offMat }
@@ -168,7 +172,7 @@ export class Vehicle {
     else if (thr < 0) f += (f > 0.5 ? 22 * (1 + 0.2 * (p.brake || 0)) * (1 - wet * 0.3) : s.acc * 0.7 * Math.max(0, 1 - sp / 9)) * thr * dt
     else f -= Math.sign(f) * Math.min(sp, (1.4 + sp * 0.06) * dt)
     if (hand) f -= Math.sign(f) * Math.min(sp, 7 * dt)
-    const tr = 2.5 / (1 + sp * 0.052) * (s.kind === 'moto' ? 1.15 : s.id === 'limo' ? 0.6 : 1), yaw = this.steer * Math.min(sp / 5, 1) * tr * Math.sign(f || 1) * (hand ? 1.35 : 1) + this.spin
+    const tr = 2.5 / (1 + sp * 0.052) * (s.kind === 'moto' ? 1.15 : s.id === 'limo' ? 0.6 : 1), yaw = (s.id === 'skid' ? this.steer * 1.5 * (f < -0.3 ? -1 : 1) : this.steer * Math.min(sp / 5, 1) * tr * Math.sign(f || 1) * (hand ? 1.35 : 1)) + this.spin
     this.spin *= Math.exp(-3.5 * dt); let r = -this.vx * cy + this.vz * sy
     this.h += yaw * dt; const ns = Math.sin(this.h), nc = Math.cos(this.h), wx = sy * f - cy * r, wz = cy * f + sy * r; f = wx * ns + wz * nc; r = -wx * nc + wz * ns
     const g = (hand ? 1.7 : 8.5) * hold(s, p, sp) * (1 - wet * (0.45 - 0.09 * (p.tire || 0))); const keep = Math.exp(-g * dt); if (!hand) f += Math.sign(f) * Math.abs(r) * (1 - keep) * 0.35; r *= keep
@@ -197,9 +201,21 @@ export class Vehicle {
     for (const k of o > 2 ? [1, 0, -1] : o ? [1, -1] : [0]) { const p = { x: this.x + sy * o * k, z: this.z + cy * o * k }, ox = p.x, oz = p.z; if (city.hash.push(p, this.y, r, n)) { this.x += p.x - ox; this.z += p.z - oz; const vn = this.vx * n.nx + this.vz * n.nz; if (vn < 0) { im = Math.max(im, -vn); this.vx -= n.nx * vn * 1.22; this.vz -= n.nz * vn * 1.22; this.spin += clamp((sy * n.nz - cy * n.nx) * -k * vn * -0.09, -1.6, 1.6) } } }
     if (im > 1) this.kick = Math.max(this.kick, im); return im
   }
-  circles() { if (this.s.id === 'lift') return [-0.5, 0.28].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 0.57, k: k * 2 - 1 })); const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
+  /** Arms, bucket and two belts that really turn. */
+  private arms() {
+    const A = new Geo(), K = new Geo(); skidArms(A, [1, 1, 1]); bucket(K, [0.06, 0.06, 0.065]); const a = new THREE.Mesh(A.geometry(), this.pt.material), k = new THREE.Mesh(K.geometry(), trimMat); a.position.set(0, SKID.py, SKID.pz); a.castShadow = k.castShadow = true; k.position.set(0, SKID.h0 - SKID.py, Math.sqrt(SKID.r ** 2 - (SKID.h0 - SKID.py) ** 2)); a.add(k); this.body.add(a); this.fork = a; this.scoop = k
+    for (const q of [-1, 1]) { const m = decal([['ARC', 0.5, '900 230px Arial Black, Arial', '#111111']], 0.62, 0.17); m.position.set(q * 0.826, -0.1, 0.8); m.rotation.set(0, q * Math.PI / 2, 0); a.add(m); const n = decal([['ML100', 0.5, 'italic 900 300px Arial', '#111111']], 0.38, 0.13); n.position.set(q * 0.846, 1.3, -1.03); n.rotation.y = q * Math.PI / 2; this.body.add(n) } const r = decal([['ARC ML100', 0.5, '900 170px Arial Black, Arial', '#111111']], 0.78, 0.12); r.position.set(0, 1.51, -1.507); r.rotation.y = Math.PI; this.body.add(r)
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#3a3a3e'; g.fillRect(0, 8, 28, 22); g.fillRect(36, 40, 28, 22); g.fillStyle = '#0c0c0d'; g.fillRect(0, 30, 28, 4); g.fillRect(36, 62, 28, 2)
+    const L = trackLine(), n = L.length; for (const q of [-1, 1]) { const P: number[] = [], U: number[] = [], I: number[] = []; let d = 0; for (let i = 0; i <= n; i++) { const [z, y] = L[i % n]; if (i) d += Math.hypot(z - L[i - 1][0], y - L[i - 1][1]); for (const e of [0, 1]) { P.push(q * 0.77 + (e - 0.5) * 0.46, y, z); U.push(e, d / 0.2) } if (i < n) { const o = i * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; this.belts.push(t); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = true; this.body.add(m) }
+  }
+  /** How far forward the bucket has moved as the arms swing. */
+  reach(up = this.up) { return this.s.id === 'skid' ? (Math.cos(skidArm(up)) - Math.cos(skidArm(0))) * SKID.r : 0 }
+  /** Puts the forks or the arms where the height says. */
+  pose() { if (!this.fork) return; if (this.s.id === 'skid') { const a = skidArm(0) - skidArm(this.up); this.fork.rotation.x = a; this.scoop!.rotation.x = -a } else this.fork.position.y = this.up }
+  circles() { if (this.s.id === 'skid') return [-0.66, 0.2].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 1, k: k * 2 - 1 })); if (this.s.id === 'lift') return [-0.5, 0.28].map((z, k) => ({ x: this.x + Math.sin(this.h) * z, z: this.z + Math.cos(this.h) * z, r: 0.57, k: k * 2 - 1 })); const r = this.s.W / 2 + (this.heli ? 0.2 : 0.02), o = this.heli ? 0.8 : this.s.L / 2 - r, a = Math.sin(this.h), b = Math.cos(this.h), n = this.s.L > 6.8 ? [-1, -0.33, 0.33, 1] : this.s.L > 3 ? [-1, 0, 1] : [-0.6, 0.6]; return n.map(k => ({ x: this.x + a * o * k, z: this.z + b * o * k, r, k })) }
   sync(dt: number, t = 0) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.h; this.body.rotation.set(this.pitch, 0, this.roll); this.wheelRot += this.f * dt / this.s.wr
+    if (this.belts.length && dt > 0) { let t = this.h - this.hh; this.hh = this.h; if (Math.abs(t) > 0.5) t = 0; this.belts.forEach((b, i) => { this.roll2[i] = (this.roll2[i] + (this.f * dt + (i ? -1 : 1) * t * 0.77) / 0.2) % 1; b.offset.y = this.roll2[i] }) }
     if (this.rotor) { this.rotor.rotation.y += dt * (this.mode === 'player' || this.y > 1 ? 26 : 0); this.tailRotor!.rotation.x += dt * (this.mode === 'player' ? 40 : 0) }
     if (this.prop) this.prop.rotation.z += dt * (this.mode === 'player' ? 34 : this.y > 2 ? 20 : 0)
     if (this.bars.length) { const b = Math.floor(t * 7) % 2; this.bars[0].visible = this.siren && !b; this.bars[1].visible = this.siren && !!b }

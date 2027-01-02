@@ -7,6 +7,7 @@ import { mat, type RGB } from './util'
 export const FLEET: Record<string, { s: Partial<Spec> & { id: string; name: string }; l: Look | null }> = {}
 /** Top speed in metres a second, pull, grip and weight. */
 const PERF: Record<string, Partial<Spec>> = {
+  skid: { vmax: 5.15, acc: 5, grip: 1.5, mass: 5, seat: 0.9 },
   lift: { vmax: 6.72, acc: 4.5, grip: 1.3, mass: 3.6, seat: 0.66 },
   fly: { vmax: 50.07, acc: 16, grip: 1.45, mass: 0.5, seat: 0.55 },
   beater: { vmax: 24, acc: 5.5, grip: 0.85, mass: 0.8 },
@@ -61,6 +62,7 @@ N({id:'porch',name:'Porch Money',L:4.95,W:2,H:1.68,belt:1.04,nose:.84,hood:1.12,
 N({id:'testo',name:'Fauxrrari Testosterona',L:4.5,W:2.06,H:1.12,belt:.76,nose:.5,hood:.95,roofF:.35,roofR:-.5,deck:-.75,tail:.84,wr:.34,base:2.55},{sq:.85,head:'rect',tail:'thin',nose:'bars',flare:.02,x:(s,k,u)=>{both(q=>{for(let i=0;i<5;i++)u.b(k.trim,.06,.022,1.25,q*(u.hw+.005),.42+i*.07,-.32,DK,q*.045);u.b(k.trim,.5,.4,.52,q*.42,.72,-.35,[.5,.33,.18]);u.b(k.trim,.46,.5,.14,q*.42,.95,-.62,[.5,.33,.18],0,-.18);u.b(k.paint,.36,.13,.24,q*.66,.72,1.45,W);u.b(k.glow,.3,.09,.03,q*.66,.72,1.58,HL);u.b(k.trim,.05,.42,.05,q*.74,.93,.52,DK,0,-.9)});u.b(k.trim,1.5,.02,.9,0,.79,-.05,DK);u.b(k.trim,.05,.3,.05,.42,.9,.2,DK);u.b(k.glass,1.44,.02,.5,0,.94,.51,[.25,.3,.34],0,.72);u.b(k.trim,1.5,.035,.04,0,1.1,.32,DK);for(let i=0;i<6;i++)u.b(k.trim,1.7,.022,.03,0,.5+i*.05,-u.hl-.03,DK);for(let i=0;i<6;i++)u.b(k.trim,1.2,.02,.08,0,s.belt+.045-i*.004,-1-i*.16,DK)}})
 N({id:'f451',name:'Fauxrrari 451',L:2.7,W:1.56,H:1.54,belt:.95,nose:.78,hood:.92,roofF:.42,roofR:-.9,deck:-1.15,tail:.95,wr:.3,base:1.87},{sq:.2,head:'eye',tail:'dots',nose:'low',x:(s,k,u)=>{const c:RGB=[.35,.35,.38];both(q=>{u.b(k.trim,.016,.09,1.35,q*(u.hw+.003),.3,0,c);u.b(k.trim,.016,.66,.11,q*(u.hw+.003),.62,-.5,c,0,-.12);u.b(k.trim,.05,.05,.02,q*.14,.3,-u.hl-.03,CH);u.cy(k.trim,.05,.16,q*.1,.27,-u.hl-.05,CH,'z')});u.b(k.trim,.1,.12,.012,0,s.nose*.72,u.hl+.02,[.95,.75,.08]);both(q=>u.b(k.trim,.013,.13,.1,q*(u.hw+.006),.7,.72,[.95,.75,.08]))}})
 
+N({ id: 'skid', name: 'ARC ML100 Skid Steer', L: 3.6, W: 2, H: 2.2, belt: 1, nose: 0.5, hood: 0.5, roofF: 0.4, roofR: -0.6, deck: -1, tail: 1, wr: 0.3, base: 2 }, null);
 N({ id: 'lift', name: 'Hysterical Forklift', L: 2.9, W: 1.16, H: 2.16, belt: 0.9, nose: 0.5, hood: 0.5, roofF: 0.3, roofR: -0.5, deck: -0.8, tail: 0.8, wr: 0.3, base: 1.24 }, null);
 N({ id: 'fly', name: 'Flycar V2', L: 3.1, W: 1.8, H: 1.2, belt: 0.8, nose: 0.45, hood: 0.6, roofF: 0, roofR: -0.5, deck: -1, tail: 0.6, wr: 0.34, base: 2.1 }, null);
 N({id:'hog',name:'Hardlia Davidson Road Master',L:2.55,W:.95,H:1.3,wr:.33,base:1.68,kind:'moto'}, null);N({id:'gix',name:'Suki Gixxer 1200',L:2.05,W:.72,H:1.15,wr:.31,base:1.42,kind:'moto'}, null);

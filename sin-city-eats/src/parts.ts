@@ -9,9 +9,9 @@ const MPH = 1 / 2.237
 /** The road limit, the rust limit, and the ones that never read the memo. */
 export const LIMIT = 150 * MPH, RUST = 75 * MPH, CLUNKERS = ['beater', 'civvy', 'ffiddy', 'soobie']
 /** Anything with its own ceiling. */
-export const CAP: Record<string, number> = { wrex: 180, stain: 200, muscle: 230, kessler: 250, oro: 350, jackal: 350, hog: 125, gix: 200, box: 74, lift: 20 }
+export const CAP: Record<string, number> = { wrex: 180, stain: 200, muscle: 230, kessler: 250, oro: 350, jackal: 350, hog: 125, gix: 200, box: 74, lift: 20, skid: 15 }
 /** How a car breathes from the factory: turbo, supercharger, or a plug. */
-export const STOCK: Record<string, 't' | 's' | 'e'> = { wrex: 't', strega: 't', corsaro: 't', rear: 't', oro: 't', jackal: 't', porch: 't', sho: 't', monarch: 's', cvsv: 's', volt: 'e', stain: 'e', lift: 'e' }
+export const STOCK: Record<string, 't' | 's' | 'e'> = { wrex: 't', strega: 't', corsaro: 't', rear: 't', oro: 't', jackal: 't', porch: 't', sho: 't', monarch: 's', cvsv: 's', skid: 't', volt: 'e', stain: 'e', lift: 'e' }
 export const ceiling = (s: Spec) => (CAP[s.id] ? CAP[s.id] * MPH : CLUNKERS.includes(s.id) ? RUST : LIMIT)
 export const breath = (s: Spec, p: Parts) => (STOCK[s.id] === 'e' ? 'e' : STOCK[s.id] || (p.boost ? p.bt || 't' : undefined))
 export const topSpeed = (s: Spec, p: Parts = {}) => Math.min(ceiling(s), s.vmax * (1 + 0.09 * (p.eng || 0) + 0.09 * (p.gear || 0) + (breath(s, p) === 's' ? 0.09 : 0.13) * (p.boost || 0) + 0.03 * (p.ex || 0)))
@@ -34,7 +34,7 @@ export function catalog(s: Spec, p: Parts): Part[] {
     { id: 'wing', name: 'Wing', lv: ['None', 'Lip spoiler', 'Track wing', 'Park bench'], say: 'Grip at high speed. The last one has been used as a table.', cost: [1500, 6000, 15000] },
     { id: 'ex', name: 'Exhaust', lv: ['Stock', 'Cat-back', 'Straight pipe'], say: 'A little faster. Much louder. Collateral says no cats were involved.', cost: [1500, 5000] },
   ]
-  return L.filter(q => !(moto && (q.id === 'wing' || q.id === 'lite')) && !(e && q.id === 'ex') && !(s.id === 'lift' && (q.id === 'nos' || q.id === 'wing')))
+  return L.filter(q => !(moto && (q.id === 'wing' || q.id === 'lite')) && !(e && q.id === 'ex') && !(['lift', 'skid'].includes(s.id) && (q.id === 'nos' || q.id === 'wing')))
 }
 /** Which jobs leave Wanda owing you a part. */
 export const REWARD: Record<string, PartId> = { hookrun: 'gear', fresh: 'tire', impound: 'nos', test: 'ex', stroller: 'brake', repo: 'wing' }
